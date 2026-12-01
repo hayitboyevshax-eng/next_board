@@ -1,0 +1,162 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+import '../services/user_service.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+
+class LeaderboardScreen extends StatefulWidget {
+  final VoidCallback onBack;
+  const LeaderboardScreen({required this.onBack});
+  @override
+  State<LeaderboardScreen> createState() => _LeaderboardScreenState();
+}
+
+class _LeaderboardScreenState extends State<LeaderboardScreen> {
+  int tab = 0;
+  static const keys = ['rating', 'chessRating', 'checkersRating'];
+  static const names = ['Umumiy', 'Shaxmat', 'Shashka'];
+
+  Future<int?> _rank(int myRating) async {
+    try {
+      final c = await FirebaseFirestore.instance
+          .collection('users')
+          .where(keys[tab], isGreaterThan: myRating)
+          .count()
+          .get();
+      return (c.count ?? 0) + 1;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _rankBadge(int i) {
+    if (i < 3) {
+      const cols = [Color(0xFFFFC53D), Color(0xFFC0C0C8), Color(0xFFCD7F32)];
+      return Icon(Icons.workspace_premium_rounded, color: cols[i], size: 28);
+    }
+    return Text('${i + 1}', textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 16, color: Colors.white70, fontWeight: FontWeight.w700));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = AuthService.user?.uid;
+    return SafeArea(
+      child: Column(children: [
+        TopBar('Reyting',
+            titleIcon: const Icon(Icons.emoji_events_rounded, color: C.gold),
+            trailing: null),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16)),
+            child: Row(children: [
+              for (int i = 0; i < 3; i++)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => tab = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: tab == i ? Colors.white : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(names[i],
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: tab == i ? Colors.black : Colors.white70)),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .orderBy(keys[tab], descending: true)
+                .limit(50)
+                .snapshots(),
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return const Center(child: Text('Reytingni yuklab bo\u2018lmadi', style: TextStyle(color: C.muted)));
+              }
+              if (!snap.hasData) {
+                return const Center(child: CircularProgressIndicator(color: Colors.white));
+              }
+              final docs = snap.data!.docs;
+              Map<String, dynamic>? mine;
+              for (final d in docs) { if (d.id == uid) mine = d.data(); }
+              return Column(children: [
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: docs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (c, i) {
+                      final d = docs[i].data();
+                      final me = docs[i].id == uid;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: me ? C.card2 : C.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: me ? Colors.white38 : C.line),
+                        ),
+                        child: Row(children: [
+                          SizedBox(width: 34, child: Center(child: _rankBadge(i))),
+                          const SizedBox(width: 8),
+                          Avatar(d['name'] ?? '?', photo: d['photo'], size: 40),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(d['name'] ?? '',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+                          Text('${d[keys[tab]] ?? 1200}',
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        ]),
+                      );
+                    },
+                  ),
+                ),
+                if (uid != null)
+                  FutureBuilder<int?>(
+                    key: ValueKey('$tab-${mine?[keys[tab]]}'),
+                    future: _rank((mine?[keys[tab]] ?? 1200) as int),
+                    builder: (c, s) => Container(
+                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: C.card,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: C.line),
+                      ),
+                      child: Row(children: [
+                        const Icon(Icons.bar_chart_rounded, color: C.gold, size: 30),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            s.data == null ? 'Sizning o\u2018rningiz' : 'Sizning o\u2018rningiz: ${s.data}-o\u2018rin',
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                        StreamBuilder<Map<String, dynamic>?>(
+                          stream: UserService.watch(uid),
+                          builder: (c, u) => Text('${u.data?[keys[tab]] ?? 1200}',
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                        ),
+                      ]),
+                    ),
+                  ),
+              ]);
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}

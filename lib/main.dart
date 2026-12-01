@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screens/login_screen.dart';
 import 'screens/shell.dart';
+import 'services/notifier.dart';
 import 'services/user_service.dart';
 import 'theme.dart';
 
@@ -34,6 +35,7 @@ class NextBoardApp extends StatelessWidget {
       title: 'Next Board',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      navigatorKey: navKey,
       home: initError != null
           ? Scaffold(body: Center(child: Padding(
               padding: const EdgeInsets.all(24),

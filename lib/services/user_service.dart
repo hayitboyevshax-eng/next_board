@@ -20,12 +20,19 @@ class UserService {
     final r = ref(u.uid);
     final s = await r.get();
     if (s.exists) {
-      if (u.photoURL != null && s.data()?['photo'] != u.photoURL) {
-        await r.update({'photo': u.photoURL});
+      final data = s.data() ?? {};
+      final upd = <String, dynamic>{};
+      if (u.photoURL != null && data['photo'] != u.photoURL) upd['photo'] = u.photoURL;
+      if (data['username'] == null) {
+        final pid = data['pid'] ?? (10000 + Random().nextInt(90000));
+        if (data['pid'] == null) upd['pid'] = pid;
+        upd['username'] = AuthService.usernameOf(u) ?? 'id$pid';
       }
+      if (upd.isNotEmpty) await r.update(upd);
       return;
     }
     final rnd = Random();
+    final pid = 10000 + rnd.nextInt(90000);
     final nm = (name != null && name.trim().isNotEmpty)
         ? name.trim()
         : (u.displayName?.isNotEmpty == true
@@ -36,7 +43,8 @@ class UserService {
     await r.set({
       'name': nm,
       'photo': u.photoURL,
-      'pid': 10000 + rnd.nextInt(90000),
+      'pid': pid,
+      'username': AuthService.usernameOf(u) ?? 'id$pid',
       'rating': 1200,
       'chessRating': 1200,
       'checkersRating': 1200,

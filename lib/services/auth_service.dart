@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'bg_service.dart';
 import 'user_service.dart';
 
 class AuthService {
@@ -39,6 +40,7 @@ class AuthService {
   static Future<void> guest() => _auth.signInAnonymously();
 
   static Future<void> signOut() async {
+    await BgService.stop();
     try { await GoogleSignIn().signOut(); } catch (_) {}
     await _auth.signOut();
   }

@@ -328,38 +328,56 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _bar(String name, int? rating, int ms, bool white, bool active) {
-    return Container(
+    final low = active && ms <= 30000;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: C.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: active ? Colors.white38 : C.line),
+        gradient: LinearGradient(
+          colors: active
+              ? const [Color(0xFF26262B), Color(0xFF17171A)]
+              : const [Color(0xFF17171A), Color(0xFF121214)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: active ? Colors.white54 : C.line, width: active ? 1.4 : 1),
+        boxShadow: active
+            ? const [BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
+            : null,
       ),
       child: Row(children: [
-        Avatar(name, size: 40),
-        const SizedBox(width: 10),
+        Avatar(name, size: 42),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(height: 2),
             Row(children: [
-              Icon(Icons.circle, size: 10, color: white ? Colors.white : Colors.grey.shade700),
-              const SizedBox(width: 5),
+              Container(
+                width: 12, height: 12,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: white ? Colors.white : const Color(0xFF0B0B0C),
+                  border: Border.all(color: white ? Colors.black54 : Colors.white70, width: 1.2),
+                ),
+              ),
+              const SizedBox(width: 6),
               Text(rating == null ? (white ? 'Oq' : 'Qora') : '$rating',
-                  style: const TextStyle(color: C.gold, fontSize: 12)),
+                  style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
           ]),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
-            color: active ? Colors.white : C.card2,
-            borderRadius: BorderRadius.circular(10),
+            color: low ? C.red : (active ? Colors.white : C.card2),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(_fmt(ms),
               style: TextStyle(
-                fontSize: 20, fontWeight: FontWeight.w800,
-                color: active ? Colors.black : Colors.white70,
+                fontSize: 21, fontWeight: FontWeight.w800,
+                color: low ? Colors.white : (active ? Colors.black : Colors.white70),
                 fontFeatures: const [FontFeature.tabularFigures()],
               )),
         ),
@@ -416,7 +434,7 @@ class _GameScreenState extends State<GameScreen> {
               Row(children: [
                 _action(Icons.chat_bubble_outline_rounded, 'Chat', _chat),
                 const SizedBox(width: 10),
-                _action(Icons.flag_outlined, 'Taslim bo\u2018lish', _resign),
+                _action(Icons.flag_outlined, 'Taslim bo\u2018lish', _resign, color: const Color(0xFFFF7B7B)),
                 const SizedBox(width: 10),
                 _action(Icons.more_vert_rounded, 'Yana', _more),
               ]),
@@ -427,15 +445,26 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  Widget _action(IconData ic, String t, VoidCallback tap) => Expanded(
-        child: AppCard(
-          onTap: tap,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(children: [
-            Icon(ic, size: 22),
-            const SizedBox(height: 3),
-            Text(t, style: const TextStyle(fontSize: 12, color: Colors.white70)),
-          ]),
+  Widget _action(IconData ic, String t, VoidCallback tap, {Color? color}) => Expanded(
+        child: Material(
+          color: C.card,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            onTap: tap,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: C.line),
+              ),
+              child: Column(children: [
+                Icon(ic, size: 22, color: color ?? Colors.white),
+                const SizedBox(height: 3),
+                Text(t, style: TextStyle(fontSize: 12, color: color ?? Colors.white70)),
+              ]),
+            ),
+          ),
         ),
       );
 }

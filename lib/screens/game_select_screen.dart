@@ -94,15 +94,25 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 14, right: 14),
                   child: Stack(children: [
-                    for (final o in [const Offset(0, 40), const Offset(-60, 14), const Offset(-30, -8)])
+                    for (final e in [
+                      [const Offset(0, 40), true],
+                      [const Offset(-60, 14), false],
+                      [const Offset(-30, -8), true],
+                    ])
                       Transform.translate(
-                        offset: o,
+                        offset: e[0] as Offset,
                         child: Container(
                           width: 76, height: 76,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: RadialGradient(colors: [Colors.white.withOpacity(.35), Colors.white.withOpacity(.08)]),
-                            border: Border.all(color: Colors.white12, width: 3),
+                            gradient: RadialGradient(
+                              center: const Alignment(-.3, -.3),
+                              colors: (e[1] as bool)
+                                  ? const [Color(0xFFFFFFFF), Color(0xFFBDBDBD)]
+                                  : const [Color(0xFF55555A), Color(0xFF101011)],
+                            ),
+                            border: Border.all(color: Colors.white24, width: 3),
+                            boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 4))],
                           ),
                         ),
                       ),

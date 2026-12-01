@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../services/friends_service.dart';
+import '../services/notifier.dart';
+import 'friends_screen.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
@@ -15,6 +18,18 @@ class _ShellState extends State<Shell> {
   void go(int i) => setState(() => idx = i);
 
   @override
+  void initState() {
+    super.initState();
+    Notifier.instance.start();
+  }
+
+  @override
+  void dispose() {
+    Notifier.instance.stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return PopScope(
       canPop: idx == 0,
@@ -23,6 +38,7 @@ class _ShellState extends State<Shell> {
         body: IndexedStack(index: idx, children: [
           HomeScreen(onTab: go),
           LeaderboardScreen(onBack: () => go(0)),
+          const FriendsScreen(),
           ProfileScreen(),
         ]),
         bottomNavigationBar: idx == 0 ? null : _Nav(idx: idx, onTap: go),
@@ -37,8 +53,9 @@ class _Nav extends StatelessWidget {
   const _Nav({required this.idx, required this.onTap});
   @override
   Widget build(BuildContext context) {
-    Widget item(int i, IconData ic, String t) {
+    Widget item(int i, IconData ic, String t, {int badge = 0}) {
       final on = idx == i;
+      final icon = Icon(ic, size: 22, color: on ? Colors.black : C.muted);
       return Expanded(
         child: InkWell(
           onTap: () => onTap(i),
@@ -49,7 +66,7 @@ class _Nav extends StatelessWidget {
                 color: on ? Colors.white : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(ic, size: 22, color: on ? Colors.black : C.muted),
+              child: badge > 0 ? Badge(label: Text('$badge'), child: icon) : icon,
             ),
             const SizedBox(height: 3),
             Text(t, style: TextStyle(fontSize: 11, color: on ? Colors.white : C.muted)),
@@ -66,11 +83,15 @@ class _Nav extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(children: [
-            item(0, Icons.home_rounded, 'Bosh'),
-            item(1, Icons.emoji_events_rounded, 'Reyting'),
-            item(2, Icons.person_rounded, 'Profil'),
-          ]),
+          child: StreamBuilder<int>(
+            stream: FriendsService.requestCount(),
+            builder: (context, snap) => Row(children: [
+              item(0, Icons.home_rounded, 'Bosh'),
+              item(1, Icons.emoji_events_rounded, 'Reyting'),
+              item(2, Icons.group_rounded, 'Do\u2018stlar', badge: snap.data ?? 0),
+              item(3, Icons.person_rounded, 'Profil'),
+            ]),
+          ),
         ),
       ),
     );

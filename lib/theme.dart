@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-const kAppVersion = '1.4.5';
+const kAppVersion = '1.7.2';
 const kPackage = 'uz.nextchess.org';
 
 class C {

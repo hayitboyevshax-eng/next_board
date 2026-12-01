@@ -63,6 +63,9 @@ class ProfileScreen extends StatelessWidget {
                 onPressed: () => editName(context, u.uid, name),
               ),
             ]),
+            if (d['username'] != null)
+              Center(child: Text('@${d['username']}',
+                  style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
             Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  ID: #${d['pid'] ?? ''}' : 'ID: #${d['pid'] ?? ''}',
                 style: const TextStyle(color: C.muted))),
             const SizedBox(height: 16),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import '../services/shop_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'history_screen.dart';
@@ -53,16 +55,22 @@ class ProfileScreen extends StatelessWidget {
                     context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
             ),
-            Center(child: Avatar(name, photo: d['photo'], size: 104)),
+            Center(child: Avatar(name, photo: d['photo'], size: 104, frame: d['frame'])),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(child: Text(name, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
+                  style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink))),
               IconButton(
                 icon: const Icon(Icons.edit_outlined, size: 18, color: C.muted),
                 onPressed: () => editName(context, u.uid, name),
               ),
             ]),
+            if (d['username'] != null)
+              Center(child: Text('@${d['username']}',
+                  style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
             Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  ID: #${d['pid'] ?? ''}' : 'ID: #${d['pid'] ?? ''}',
                 style: const TextStyle(color: C.muted))),
             const SizedBox(height: 16),
@@ -82,7 +90,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(width: 8),
               reward(Icons.star_rounded, const Color(0xFFA78BFA), '${d['stars'] ?? 0}', 'Yulduzlar'),
               const SizedBox(width: 8),
-              reward(Icons.sports_score_rounded, Colors.white, '${d['games'] ?? 0}', 'O\u2018yinlar'),
+              reward(Icons.sports_score_rounded, C.ink, '${d['games'] ?? 0}', 'O\u2018yinlar'),
               const SizedBox(width: 8),
               reward(Icons.handshake_rounded, const Color(0xFF60A5FA), '${d['draws'] ?? 0}', 'Durang'),
             ]),
@@ -123,7 +131,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('Statistika', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             row('Jami o\u2018yinlar', '$games'),
@@ -131,9 +139,8 @@ class ProfileScreen extends StatelessWidget {
             row('Mag\u2018lubiyatlar', '${d['losses'] ?? 0}'),
             row('Duranglar', '${d['draws'] ?? 0}'),
             row('G\u2018alaba foizi', '$rate%'),
-            row('Shaxmat reytingi', '${d['chessRating'] ?? 1200}'),
-            row('Shashka reytingi', '${d['checkersRating'] ?? 1200}'),
-          ]),
+            for (final g in kGames) row('${g.name} reytingi', '${d['${g.id}Rating'] ?? 1200}'),
+          ])),
         ),
       ),
     );

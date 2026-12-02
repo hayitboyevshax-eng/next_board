@@ -86,7 +86,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             const SizedBox(height: 6),
             _big(Icons.bolt_rounded, C.gold, 'Tezkor o\u2018yin', 'Darhol raqib topish', _quick),
             const SizedBox(height: 12),
-            _big(Icons.add_rounded, Colors.white, 'Room yaratish',
+            _big(Icons.add_rounded, C.ink, 'Room yaratish',
                 'Xona ochib do\u2018stingizni taklif qiling', _create),
             const SizedBox(height: 14),
             AppCard(
@@ -126,7 +126,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
               WhiteButton('Google bilan kirish', () => _guard(AuthService.google),
                   icon: Container(
                     width: 24, height: 24,
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(color: C.ink, shape: BoxShape.circle),
                     alignment: Alignment.center,
                     child: const Text('G',
                         style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 17)),

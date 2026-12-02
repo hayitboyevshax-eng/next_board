@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'place_engines.dart';
 
 class Move {
   final int from, to;
@@ -41,8 +42,22 @@ abstract class GameEngine {
   }
 }
 
-GameEngine newEngine(String game) =>
-    game == 'chess' ? ChessEngine() : CheckersEngine();
+GameEngine newEngine(String game) {
+  switch (game) {
+    case 'chess':
+      return ChessEngine();
+    case 'giveaway':
+      return GiveawayEngine();
+    case 'reversi':
+      return ReversiEngine();
+    case 'connect4':
+      return Connect4Engine();
+    case 'gomoku':
+      return GomokuEngine();
+    default:
+      return CheckersEngine();
+  }
+}
 
 // ======================= SHAXMAT =======================
 const _vals = {'P': 100, 'N': 320, 'B': 330, 'R': 500, 'Q': 900, 'K': 0};
@@ -93,28 +108,35 @@ class ChessEngine extends GameEngine {
 
   bool _attacked(int sq, bool byWhite) {
     final r = sq ~/ 8, c = sq % 8;
-    final side = byWhite ? 'w' : 'b';
+    final sP = byWhite ? 'wP' : 'bP';
+    final sN = byWhite ? 'wN' : 'bN';
+    final sK = byWhite ? 'wK' : 'bK';
+    final sB = byWhite ? 'wB' : 'bB';
+    final sR = byWhite ? 'wR' : 'bR';
+    final sQ = byWhite ? 'wQ' : 'bQ';
     final pr = r + (byWhite ? 1 : -1);
     if (pr >= 0 && pr < 8) {
-      for (final dc in [-1, 1]) {
-        final cc = c + dc;
-        if (cc >= 0 && cc < 8 && board[pr * 8 + cc] == '${side}P') return true;
-      }
+      if (c > 0 && board[pr * 8 + c - 1] == sP) return true;
+      if (c < 7 && board[pr * 8 + c + 1] == sP) return true;
     }
     for (final d in _knight) {
       final rr = r + d[0], cc = c + d[1];
-      if (_in(rr, cc) && board[rr * 8 + cc] == '${side}N') return true;
+      if (_in(rr, cc) && board[rr * 8 + cc] == sN) return true;
     }
-    for (final d in [..._diag, ..._orth]) {
+    for (final d in _diag) {
       final rr = r + d[0], cc = c + d[1];
-      if (_in(rr, cc) && board[rr * 8 + cc] == '${side}K') return true;
+      if (_in(rr, cc) && board[rr * 8 + cc] == sK) return true;
+    }
+    for (final d in _orth) {
+      final rr = r + d[0], cc = c + d[1];
+      if (_in(rr, cc) && board[rr * 8 + cc] == sK) return true;
     }
     for (final d in _diag) {
       int rr = r + d[0], cc = c + d[1];
       while (_in(rr, cc)) {
         final p = board[rr * 8 + cc];
         if (p != null) {
-          if (p == '${side}B' || p == '${side}Q') return true;
+          if (p == sB || p == sQ) return true;
           break;
         }
         rr += d[0]; cc += d[1];
@@ -125,7 +147,7 @@ class ChessEngine extends GameEngine {
       while (_in(rr, cc)) {
         final p = board[rr * 8 + cc];
         if (p != null) {
-          if (p == '${side}R' || p == '${side}Q') return true;
+          if (p == sR || p == sQ) return true;
           break;
         }
         rr += d[0]; cc += d[1];
@@ -201,10 +223,26 @@ class ChessEngine extends GameEngine {
   List<Move> legalMoves() {
     final white = whiteToMove;
     final res = <Move>[];
+    final king = _king(white);
+    final kStr = white ? 'wK' : 'bK';
     for (final m in _pseudo(white)) {
-      final e = clone().._raw(m);
-      final k = e._king(white);
-      if (k >= 0 && !e._attacked(k, !white)) res.add(m);
+      final from = m.from, to = m.to;
+      final p = board[from], tp = board[to];
+      int epSq = -1;
+      String? epP;
+      board[to] = p;
+      board[from] = null;
+      if (m.ep) {
+        epSq = (from ~/ 8) * 8 + (to % 8);
+        epP = board[epSq];
+        board[epSq] = null;
+      }
+      final k = p == kStr ? to : king;
+      final ok = k >= 0 && !_attacked(k, !white);
+      board[from] = p;
+      board[to] = tp;
+      if (epSq >= 0) board[epSq] = epP;
+      if (ok) res.add(m);
     }
     // rokirovka
     final ks = white ? 60 : 4;
@@ -504,5 +542,56 @@ class CheckersEngine extends GameEngine {
       if (sc > bestScore) { bestScore = sc; best = m; }
     }
     return best;
+  }
+}
+
+
+// ======================= QARSHI SHASHKA =======================
+// Qoidalari shashkadagi kabi, lekin g'alaba sharti teskari:
+// barcha donalarini yo'qotgan yoki yura olmay qolgan tomon YUTADI.
+class GiveawayEngine extends CheckersEngine {
+  GiveawayEngine() : super();
+  GiveawayEngine._copy() : super._copy();
+
+  @override
+  GiveawayEngine clone() {
+    final e = GiveawayEngine._copy();
+    e.board = List.of(board);
+    e.whiteToMove = whiteToMove;
+    e.outcome = outcome;
+    e.plies = plies;
+    e.last = last;
+    e.quiet = quiet;
+    return e;
+  }
+
+  @override
+  void apply(Move m) {
+    final white = whiteToMove;
+    _raw(m);
+    final ms = legalMoves();
+    if (ms.isEmpty) {
+      // navbat o'tgan tomonda yurish yo'q — shu tomon yutadi
+      outcome = white ? 'black' : 'white';
+    } else if (quiet >= 30) {
+      outcome = 'draw';
+    }
+  }
+
+  @override
+  int _eval() => -super._eval();
+
+  @override
+  int _nega(int depth, int alpha, int beta) {
+    final moves = legalMoves();
+    if (moves.isEmpty) return 100000 + depth;
+    if (depth == 0) return _eval();
+    for (final m in moves) {
+      final e = clone().._raw(m);
+      final sc = -e._nega(depth - 1, -beta, -alpha);
+      if (sc >= beta) return beta;
+      if (sc > alpha) alpha = sc;
+    }
+    return alpha;
   }
 }

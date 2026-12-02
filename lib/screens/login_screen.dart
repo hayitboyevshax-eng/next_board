@@ -71,12 +71,12 @@ class _LoginScreenState extends State<LoginScreen> {
         Positioned(
           right: -60, top: 110,
           child: Text('\u265E\uFE0E',
-              style: TextStyle(fontSize: 340, color: Colors.white.withOpacity(.05))),
+              style: TextStyle(fontSize: 340, color: C.ink.withOpacity(.05))),
         ),
         Positioned(
           left: -50, bottom: 40,
           child: Text('\u265A\uFE0E',
-              style: TextStyle(fontSize: 260, color: Colors.white.withOpacity(.04))),
+              style: TextStyle(fontSize: 260, color: C.ink.withOpacity(.04))),
         ),
         SafeArea(
           child: Center(
@@ -137,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   WhiteButton('Google bilan kirish', busy ? null : () => _run(AuthService.google),
                       icon: Container(
                         width: 24, height: 24,
-                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: C.ink, shape: BoxShape.circle),
                         alignment: Alignment.center,
                         child: const Text('G',
                             style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 17)),

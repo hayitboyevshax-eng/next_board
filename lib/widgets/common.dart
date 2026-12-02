@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/shop_service.dart';
 import '../theme.dart';
 
 class AppCard extends StatelessWidget {
@@ -85,7 +86,7 @@ class DarkButton extends StatelessWidget {
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: C.card2,
-          foregroundColor: Colors.white,
+          foregroundColor: C.ink,
           elevation: 0,
           side: const BorderSide(color: C.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -133,16 +134,17 @@ class Avatar extends StatelessWidget {
   final String name;
   final String? photo;
   final double size;
-  const Avatar(this.name, {this.photo, this.size = 44});
-  @override
-  Widget build(BuildContext context) {
+  final Object? frame; // do'kondagi ramka id'si (yoki null)
+  const Avatar(this.name, {this.photo, this.size = 44, this.frame});
+
+  Widget _base(double s, {bool border = true}) {
     final letter = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return Container(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white24, width: 1.5),
+        border: border ? Border.all(color: Colors.white24, width: 1.5) : null,
         gradient: const LinearGradient(
           colors: [Color(0xFF3A3A40), Color(0xFF17171A)],
           begin: Alignment.topLeft,
@@ -155,8 +157,29 @@ class Avatar extends StatelessWidget {
       alignment: Alignment.center,
       child: (photo != null && photo!.isNotEmpty)
           ? null
-          : Text(letter,
-              style: TextStyle(fontSize: size * .42, fontWeight: FontWeight.w800)),
+          : Text(letter, style: TextStyle(fontSize: s * .42, fontWeight: FontWeight.w800)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = ShopService.of('frame', frame);
+    if (f == null) return _base(size);
+    final ring = (size * .07).clamp(2.0, 5.0);
+    final c1 = f.c1!, c2 = f.c2 ?? f.c1!;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(ring),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: SweepGradient(colors: [c1, c2, c1]),
+      ),
+      child: Container(
+        padding: EdgeInsets.all(ring * .6),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: C.bg),
+        child: _base(size - ring * 3.2, border: false),
+      ),
     );
   }
 }
@@ -164,8 +187,46 @@ class Avatar extends StatelessWidget {
 class Crown extends StatelessWidget {
   final double size;
   final Color color;
-  const Crown({this.size = 48, this.color = Colors.white});
+  const Crown({this.size = 48, this.color = C.ink});
   @override
   Widget build(BuildContext context) =>
       Icon(Icons.workspace_premium_rounded, size: size, color: color);
+}
+
+/// Vaqt tanlash: 0 = vaqtsiz, qolganlari millisekundda.
+const kTimeOptions = [0, 180000, 300000, 600000];
+
+class TimeChips extends StatelessWidget {
+  final int value;
+  final ValueChanged<int> onChanged;
+  const TimeChips({required this.value, required this.onChanged});
+  static String label(int ms) => ms == 0 ? 'Vaqtsiz' : '${ms ~/ 60000} daq';
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      for (int i = 0; i < kTimeOptions.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => onChanged(kTimeOptions[i]),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: value == kTimeOptions[i] ? C.ink : C.card2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: C.line),
+              ),
+              child: Text(label(kTimeOptions[i]),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: value == kTimeOptions[i] ? Colors.black : C.ink)),
+            ),
+          ),
+        ),
+      ],
+    ]);
+  }
 }

@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import '../services/shop_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 
@@ -14,8 +16,8 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int tab = 0;
-  static const keys = ['rating', 'chessRating', 'checkersRating'];
-  static const names = ['Umumiy', 'Shaxmat', 'Shashka'];
+  static final keys = ['rating', for (final g in kGames) '${g.id}Rating'];
+  static final names = ['Umumiy', for (final g in kGames) g.name];
 
   Future<int?> _rank(int myRating) async {
     try {
@@ -52,17 +54,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [
-              for (int i = 0; i < 3; i++)
-                Expanded(
-                  child: GestureDetector(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (int i = 0; i < names.length; i++)
+                  GestureDetector(
                     onTap: () => setState(() => tab = i),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: tab == i ? Colors.white : Colors.transparent,
+                        color: tab == i ? C.ink : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(names[i],
@@ -71,8 +75,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               color: tab == i ? Colors.black : Colors.white70)),
                     ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -88,7 +92,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 return const Center(child: Text('Reytingni yuklab bo\u2018lmadi', style: TextStyle(color: C.muted)));
               }
               if (!snap.hasData) {
-                return const Center(child: CircularProgressIndicator(color: Colors.white));
+                return const Center(child: CircularProgressIndicator(color: C.ink));
               }
               final docs = snap.data!.docs;
               Map<String, dynamic>? mine;
@@ -112,11 +116,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         child: Row(children: [
                           SizedBox(width: 34, child: Center(child: _rankBadge(i))),
                           const SizedBox(width: 8),
-                          Avatar(d['name'] ?? '?', photo: d['photo'], size: 40),
+                          Avatar(d['name'] ?? '?', photo: d['photo'], size: 40, frame: d['frame']),
                           const SizedBox(width: 12),
                           Expanded(child: Text(d['name'] ?? '',
                               maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink))),
                           Text('${d[keys[tab]] ?? 1200}',
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ]),

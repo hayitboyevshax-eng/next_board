@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
 
-const kAppVersion = '1.4.5';
+const kAppVersion = '1.9.0';
 const kPackage = 'uz.nextchess.org';
 
 class C {
-  static const bg = Color(0xFF0A0A0B);
-  static const card = Color(0xFF151517);
-  static const card2 = Color(0xFF1E1E21);
-  static const line = Color(0x1FFFFFFF);
-  static const muted = Color(0xFF8E8E93);
-  static const gold = Color(0xFFFFC53D);
-  static const green = Color(0xFF34D399);
-  static const red = Color(0xFFEF4444);
+  // Ko'zni charchatmaydigan yumshoq qora-kulrang palitra (sof qora/oq ishlatilmaydi)
+  static const bg = Color(0xFF111215);
+  static const card = Color(0xFF191B20);
+  static const card2 = Color(0xFF23262D);
+  static const line = Color(0x1AE6E9EF);
+  static const muted = Color(0xFF9AA1AD);
+  static const ink = Color(0xFFE9E7E2);
+  static const gold = Color(0xFFE2B454);
+  static const green = Color(0xFF5CC9A0);
+  static const red = Color(0xFFE0645C);
 }
 
 ThemeData buildTheme() => ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: C.bg,
       useMaterial3: true,
+      textTheme: ThemeData.dark().textTheme.apply(bodyColor: C.ink, displayColor: C.ink),
       colorScheme: const ColorScheme.dark(
-        primary: Colors.white,
+        primary: C.ink,
+        onPrimary: C.bg,
         secondary: C.gold,
         surface: C.card,
       ),
@@ -31,7 +35,7 @@ ThemeData buildTheme() => ThemeData(
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: C.card2,
-        contentTextStyle: const TextStyle(color: Colors.white),
+        contentTextStyle: const TextStyle(color: C.ink),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       dialogTheme: DialogTheme(

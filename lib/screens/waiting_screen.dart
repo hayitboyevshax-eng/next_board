@@ -46,7 +46,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
           const TopBar('Raqib kutilmoqda'),
           const Spacer(),
           const SizedBox(width: 56, height: 56,
-              child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white)),
+              child: CircularProgressIndicator(strokeWidth: 3, color: C.ink)),
           const SizedBox(height: 28),
           Text(widget.quick ? 'Raqib qidirilmoqda...' : 'Xona kodi',
               style: const TextStyle(color: C.muted, fontSize: 15)),

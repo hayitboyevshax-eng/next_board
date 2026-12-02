@@ -1,5 +1,7 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'bg_service.dart';
 import 'user_service.dart';
 
 class AuthService {
@@ -39,6 +41,7 @@ class AuthService {
   static Future<void> guest() => _auth.signInAnonymously();
 
   static Future<void> signOut() async {
+    await BgService.stop();
     try { await GoogleSignIn().signOut(); } catch (_) {}
     await _auth.signOut();
   }
@@ -57,6 +60,18 @@ class AuthService {
         case 'too-many-requests': return 'Juda ko\u2018p urinish. Birozdan so\u2018ng qayta urining';
       }
       return 'Xatolik: ${e.code}';
+    }
+    if (e is FirebaseException) {
+      switch (e.code) {
+        case 'permission-denied':
+          return 'Firestore ruxsat bermadi (rules e‘lon qilinmagan)';
+        case 'failed-precondition':
+          return 'Firestore indeks kerak: ${e.message ?? ''}';
+        case 'unavailable':
+        case 'network-request-failed':
+          return 'Internet aloqasi yo‘q';
+      }
+      return '${e.code}';
     }
     final s = e.toString();
     if (s.contains('ApiException: 10') || s.contains('sign_in_failed')) {

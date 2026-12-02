@@ -12,9 +12,10 @@ class OfflineScreen extends StatefulWidget {
 
 class _OfflineScreenState extends State<OfflineScreen> {
   int level = 1;
+  int time = 300000;
 
   void _start(String mode) => Navigator.push(context, MaterialPageRoute(
-      builder: (_) => GameScreen(game: widget.game, mode: mode, level: level)));
+      builder: (_) => GameScreen(game: widget.game, mode: mode, level: level, timeMs: time)));
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +27,15 @@ class _OfflineScreenState extends State<OfflineScreen> {
           child: Column(children: [
             const TopBar('Offline o\u2018yin'),
             const SizedBox(height: 6),
+            AppCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Vaqt', style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                TimeChips(value: time, onChanged: (v) => setState(() => time = v)),
+              ]),
+            ),
+            const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.all(20),
               child: Column(children: [
@@ -47,14 +57,14 @@ class _OfflineScreenState extends State<OfflineScreen> {
                           height: 42,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: level == i ? Colors.white : C.card2,
+                            color: level == i ? C.ink : C.card2,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: C.line),
                           ),
                           child: Text(names[i],
                               style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: level == i ? Colors.black : Colors.white)),
+                                  color: level == i ? Colors.black : C.ink)),
                         ),
                       ),
                     ),

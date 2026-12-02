@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -43,7 +44,7 @@ class HistoryScreen extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('$txt  \u2022  ${d['game'] == 'chess' ? 'Shaxmat' : 'Shashka'}',
+                            Text('$txt  \u2022  ${gameName('${d['game']}')}',
                                 style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text('${d['opp'] ?? ''}  \u2022  ${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}',
                                 style: const TextStyle(color: C.muted, fontSize: 12)),

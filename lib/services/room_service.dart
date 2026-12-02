@@ -13,20 +13,39 @@ class RoomService {
     return List.generate(6, (_) => c[r.nextInt(c.length)]).join();
   }
 
-  static Future<Map<String, dynamic>> _me(String game) async {
-    final d = (await UserService.ref(uid).get()).data() ?? {};
-    return {
-      'name': d['name'] ?? 'Player',
-      'rating': d[UserService.ratingKey(game)] ?? 1200,
-    };
+  /// Foydalanuvchi ma'lumoti: avval mahalliy keshdan (darhol), bo'lmasa serverdan (4 soniyagacha).
+  /// Aloqa sust bo'lganda Firestore get() ~10 soniya osilib qolmasligi uchun.
+  static Future<Map<String, dynamic>> _userData() async {
+    final ref = UserService.ref(uid);
+    Map<String, dynamic>? d;
+    try {
+      d = (await ref.get(const GetOptions(source: Source.cache))).data();
+    } catch (_) {}
+    if (d == null || d.isEmpty) {
+      try {
+        d = (await ref.get().timeout(const Duration(seconds: 4))).data();
+      } catch (_) {}
+    }
+    return d ?? {};
   }
+
+  static Map<String, dynamic> _pick(Map<String, dynamic> d, String game) => {
+        'name': d['name'] ?? FirebaseAuth.instance.currentUser?.displayName ?? 'Player',
+        'rating': d[UserService.ratingKey(game)] ?? 1200,
+      };
+
+  static Future<Map<String, dynamic>> _me(String game) async => _pick(await _userData(), game);
 
   static Future<String> create(String game, {bool public = false}) async {
     final me = await _me(game);
-    String code;
-    while (true) {
+    String code = _code();
+    for (int i = 0; i < 3; i++) {
+      bool taken = false;
+      try {
+        taken = (await _col.doc(code).get().timeout(const Duration(seconds: 3))).exists;
+      } catch (_) {}
+      if (!taken) break;
       code = _code();
-      if (!(await _col.doc(code).get()).exists) break;
     }
     await _col.doc(code).set({
       'game': game,
@@ -49,13 +68,14 @@ class RoomService {
   static Future<String> join(String code) async {
     code = code.trim().toUpperCase();
     final ref = _col.doc(code);
+    final u = await _userData(); // tranzaksiyadan oldin — ichida tarmoq kutilmasin
     return FirebaseFirestore.instance.runTransaction<String>((tx) async {
       final s = await tx.get(ref);
       if (!s.exists) throw 'Xona topilmadi';
       final d = s.data()!;
       if (d['wUid'] == uid) throw 'Bu sizning xonangiz';
       if (d['status'] != 'waiting') throw 'Xona band yoki yopilgan';
-      final me = await _me(d['game']);
+      final me = _pick(u, d['game'] as String);
       tx.update(ref, {
         'bUid': uid,
         'bName': me['name'],

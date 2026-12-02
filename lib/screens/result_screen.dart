@@ -3,6 +3,7 @@ import '../services/user_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'game_screen.dart';
+import 'lan_screen.dart';
 import 'online_screen.dart';
 
 class ResultScreen extends StatelessWidget {
@@ -11,6 +12,7 @@ class ResultScreen extends StatelessWidget {
   final Reward? reward;
   final int level;
   final String? room;
+  final int timeMs;
   const ResultScreen({
     required this.kind,
     required this.title,
@@ -20,6 +22,7 @@ class ResultScreen extends StatelessWidget {
     required this.mode,
     this.level = 1,
     this.room,
+    this.timeMs = 300000,
   });
 
   @override
@@ -90,9 +93,12 @@ class ResultScreen extends StatelessWidget {
                 if (mode == 'online') {
                   Navigator.popUntil(context, (r) => r.isFirst);
                   Navigator.push(context, MaterialPageRoute(builder: (_) => OnlineScreen(game: game)));
+                } else if (mode == 'lan') {
+                  Navigator.popUntil(context, (r) => r.isFirst);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => LanScreen(game: game)));
                 } else {
                   Navigator.pushReplacement(context, MaterialPageRoute(
-                      builder: (_) => GameScreen(game: game, mode: mode, level: level)));
+                      builder: (_) => GameScreen(game: game, mode: mode, level: level, timeMs: timeMs)));
                 }
               }),
               const SizedBox(height: 10),

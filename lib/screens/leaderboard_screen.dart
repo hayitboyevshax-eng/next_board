@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../theme.dart';
@@ -14,8 +15,8 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int tab = 0;
-  static const keys = ['rating', 'chessRating', 'checkersRating'];
-  static const names = ['Umumiy', 'Shaxmat', 'Shashka'];
+  static final keys = ['rating', for (final g in kGames) '${g.id}Rating'];
+  static final names = ['Umumiy', for (final g in kGames) g.name];
 
   Future<int?> _rank(int myRating) async {
     try {
@@ -52,14 +53,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           child: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [
-              for (int i = 0; i < 3; i++)
-                Expanded(
-                  child: GestureDetector(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (int i = 0; i < names.length; i++)
+                  GestureDetector(
                     onTap: () => setState(() => tab = i),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: tab == i ? Colors.white : Colors.transparent,
@@ -71,8 +74,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               color: tab == i ? Colors.black : Colors.white70)),
                     ),
                   ),
-                ),
-            ]),
+              ]),
+            ),
           ),
         ),
         const SizedBox(height: 10),

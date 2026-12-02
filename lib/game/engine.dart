@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'place_engines.dart';
 
 class Move {
   final int from, to;
@@ -41,8 +42,22 @@ abstract class GameEngine {
   }
 }
 
-GameEngine newEngine(String game) =>
-    game == 'chess' ? ChessEngine() : CheckersEngine();
+GameEngine newEngine(String game) {
+  switch (game) {
+    case 'chess':
+      return ChessEngine();
+    case 'giveaway':
+      return GiveawayEngine();
+    case 'reversi':
+      return ReversiEngine();
+    case 'connect4':
+      return Connect4Engine();
+    case 'gomoku':
+      return GomokuEngine();
+    default:
+      return CheckersEngine();
+  }
+}
 
 // ======================= SHAXMAT =======================
 const _vals = {'P': 100, 'N': 320, 'B': 330, 'R': 500, 'Q': 900, 'K': 0};
@@ -504,5 +519,56 @@ class CheckersEngine extends GameEngine {
       if (sc > bestScore) { bestScore = sc; best = m; }
     }
     return best;
+  }
+}
+
+
+// ======================= QARSHI SHASHKA =======================
+// Qoidalari shashkadagi kabi, lekin g'alaba sharti teskari:
+// barcha donalarini yo'qotgan yoki yura olmay qolgan tomon YUTADI.
+class GiveawayEngine extends CheckersEngine {
+  GiveawayEngine() : super();
+  GiveawayEngine._copy() : super._copy();
+
+  @override
+  GiveawayEngine clone() {
+    final e = GiveawayEngine._copy();
+    e.board = List.of(board);
+    e.whiteToMove = whiteToMove;
+    e.outcome = outcome;
+    e.plies = plies;
+    e.last = last;
+    e.quiet = quiet;
+    return e;
+  }
+
+  @override
+  void apply(Move m) {
+    final white = whiteToMove;
+    _raw(m);
+    final ms = legalMoves();
+    if (ms.isEmpty) {
+      // navbat o'tgan tomonda yurish yo'q — shu tomon yutadi
+      outcome = white ? 'black' : 'white';
+    } else if (quiet >= 30) {
+      outcome = 'draw';
+    }
+  }
+
+  @override
+  int _eval() => -super._eval();
+
+  @override
+  int _nega(int depth, int alpha, int beta) {
+    final moves = legalMoves();
+    if (moves.isEmpty) return 100000 + depth;
+    if (depth == 0) return _eval();
+    for (final m in moves) {
+      final e = clone().._raw(m);
+      final sc = -e._nega(depth - 1, -beta, -alpha);
+      if (sc >= beta) return beta;
+      if (sc > alpha) alpha = sc;
+    }
+    return alpha;
   }
 }

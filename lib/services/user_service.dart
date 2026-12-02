@@ -13,19 +13,25 @@ class UserService {
   static DocumentReference<Map<String, dynamic>> ref(String uid) =>
       _db.collection('users').doc(uid);
 
-  static String ratingKey(String game) =>
-      game == 'chess' ? 'chessRating' : 'checkersRating';
+  static String ratingKey(String game) => '${game}Rating';
 
   static Future<void> ensure(User u, {String? name}) async {
     final r = ref(u.uid);
     final s = await r.get();
     if (s.exists) {
-      if (u.photoURL != null && s.data()?['photo'] != u.photoURL) {
-        await r.update({'photo': u.photoURL});
+      final data = s.data() ?? {};
+      final upd = <String, dynamic>{};
+      if (u.photoURL != null && data['photo'] != u.photoURL) upd['photo'] = u.photoURL;
+      if (data['username'] == null) {
+        final pid = data['pid'] ?? (10000 + Random().nextInt(90000));
+        if (data['pid'] == null) upd['pid'] = pid;
+        upd['username'] = AuthService.usernameOf(u) ?? 'id$pid';
       }
+      if (upd.isNotEmpty) await r.update(upd);
       return;
     }
     final rnd = Random();
+    final pid = 10000 + rnd.nextInt(90000);
     final nm = (name != null && name.trim().isNotEmpty)
         ? name.trim()
         : (u.displayName?.isNotEmpty == true
@@ -36,10 +42,15 @@ class UserService {
     await r.set({
       'name': nm,
       'photo': u.photoURL,
-      'pid': 10000 + rnd.nextInt(90000),
+      'pid': pid,
+      'username': AuthService.usernameOf(u) ?? 'id$pid',
       'rating': 1200,
       'chessRating': 1200,
       'checkersRating': 1200,
+      'giveawayRating': 1200,
+      'reversiRating': 1200,
+      'connect4Rating': 1200,
+      'gomokuRating': 1200,
       'wins': 0,
       'losses': 0,
       'draws': 0,
@@ -92,7 +103,7 @@ class UserService {
     if (result == 'loss') upd['losses'] = FieldValue.increment(1);
     if (result == 'draw') upd['draws'] = FieldValue.increment(1);
     if (delta != 0) {
-      upd[key] = FieldValue.increment(delta);
+      upd[key] = my + delta; // yangi o'yinlarda maydon bo'lmasligi mumkin — mutlaq qiymat yoziladi
       upd['rating'] = FieldValue.increment(delta);
     }
     await r.update(upd);

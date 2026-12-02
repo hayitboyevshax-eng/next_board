@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../theme.dart';
@@ -63,6 +64,9 @@ class ProfileScreen extends StatelessWidget {
                 onPressed: () => editName(context, u.uid, name),
               ),
             ]),
+            if (d['username'] != null)
+              Center(child: Text('@${d['username']}',
+                  style: const TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
             Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  ID: #${d['pid'] ?? ''}' : 'ID: #${d['pid'] ?? ''}',
                 style: const TextStyle(color: C.muted))),
             const SizedBox(height: 16),
@@ -123,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (_) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('Statistika', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             row('Jami o\u2018yinlar', '$games'),
@@ -131,9 +135,8 @@ class ProfileScreen extends StatelessWidget {
             row('Mag\u2018lubiyatlar', '${d['losses'] ?? 0}'),
             row('Duranglar', '${d['draws'] ?? 0}'),
             row('G\u2018alaba foizi', '$rate%'),
-            row('Shaxmat reytingi', '${d['chessRating'] ?? 1200}'),
-            row('Shashka reytingi', '${d['checkersRating'] ?? 1200}'),
-          ]),
+            for (final g in kGames) row('${g.name} reytingi', '${d['${g.id}Rating'] ?? 1200}'),
+          ])),
         ),
       ),
     );

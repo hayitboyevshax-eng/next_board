@@ -1,4 +1,4 @@
-# Next Board (uz.nextchess.org) — v1.4.5
+# Next Board (uz.nextchess.org) — v1.9.0
 
 Flutter: Shaxmat + Shashka, Online (Firestore) / Offline (AI, 2 kishi), Login (Email, Google, Mehmon), Reyting, Profil.
 
@@ -10,3 +10,54 @@ Flutter: Shaxmat + Shashka, Online (Firestore) / Offline (AI, 2 kishi), Login (E
    - Project settings -> Android app (uz.nextchess.org) -> SHA-1 qo'shing:
      B9:7E:00:3D:85:29:C5:CB:CE:89:6B:08:FE:BC:5A:0C:DA:4C:5F:DD
    - Yangi google-services.json ni yuklab oling va `android_overlay/app/google-services.json` o'rniga qo'ying
+
+## v1.9.0 — Yangi o'yinlar
+- **Qarshi shashka** (kim donalarini yo'qotsa yoki yura olmay qolsa — yutadi), **Reversi**, **4 qatorga**, **Gomoku** (15x15, 5 ta qator)
+- Hammasida: online (reytingli), kompyuterga qarshi (3 daraja), ikki kishi, hotspot, do'stga chaqiriq, reyting jadvali va profil statistikasi
+- O'yin tanlash ekrani yangilandi; reyting jadvalida o'yinlar bo'yicha gorizontal tablar
+- Reversi'da yurish imkoni bo'lmasa navbat avtomatik o'tadi (xabar chiqadi)
+
+## v1.8.0 — Hotspot multiplayer (internetsiz)
+- Yangi rejim: **O'ynash → Hotspot**. Bitta telefon hotspot yoqib **Xona ochish**, ikkinchisi shu hotspotga ulanib **Qo'shilish** bosadi
+- Ulanish to'g'ridan-to'g'ri telefondan telefonga (TCP, port 45454) — Firebase va internet shart emas, reyting/tanga o'zgarmaydi
+- Qo'shilish: tarmoq avtomatik skanerlanadi va xona ro'yxatda chiqadi; chiqmasa host ko'rsatgan IP ni qo'lda kiritish mumkin
+- Host rangni tanlaydi (oq / qora / tasodifiy), 5 daqiqalik soat, taslim bo'lish, chat, aloqa uzilsa ogohlantirish
+- Shaxmat ham, shashka ham ishlaydi; yurish animatsiyalari online bilan bir xil
+
+- Reytingsiz rejimlarda (kompyuterga qarshi, ikki kishi, hotspot) vaqt tanlanadi: Vaqtsiz / 3 / 5 / 10 daqiqa. Online (reytingli) o'yin 5 daqiqa bo'lib qoladi
+- O'yin ovozlari: yurish, urish, o'yin tugashi (Sozlamalar → "O'yin ovozlari" bilan o'chirish mumkin)
+- Hisobdan chiqishda tasdiqlash so'raladi; o'yinda navbat sizga kelganda "Yurish sizniki!" yozuvi chiqadi
+
+## v1.5.0 o'zgarishlari
+- Shaxmat piyodalari rangi tuzatildi (oq — oq, qora — qora), shashka donalari ajralib turadi
+- Yangi taxta ranglari, koordinatalar (a–h, 1–8), yurish/urish ko'rsatkichlari
+- O'yinchi panellari: navbat yoritiladi, 30 soniyadan kam qolsa taymer qizil
+- Bosh sahifa va o'yin tanlash ekrani yangilandi
+- GitHub Actions: versiya pubspec.yaml dan olinadi, kesh, `flutter analyze`, PR da release yaratilmaydi
+
+## v1.6.0 — Do'stlar
+- Yangi **Do'stlar** bo'limi: username yoki ID orqali qidirish, do'stlik so'rovi, qabul/rad etish
+- Do'st bilan **chat** va **Chaqirish** (shaxmat/shashka)
+- Chaqiriq kelganda bildirishnoma: "Do'stingiz chaqiryapti" + **VS** ko'rinishidagi tasdiqlash oynasi (45 soniya)
+- Qabul qilinsa match darhol boshlanadi, rad etilsa chaqiruvchiga xabar boradi
+- **MUHIM:** `firestore.rules` yangilandi — Firebase Console → Firestore → Rules ga yangi faylni qo'ying
+- Bildirishnomalar ilova ochiq yoki fonda bo'lganda ishlaydi (to'liq yopilgan ilova uchun FCM + Cloud Function kerak)
+
+## v1.7.0 — Fonda doimiy ishlash
+- Foreground xizmat (`flutter_foreground_task`): ilova yopilgan/fonda bo'lsa ham chaqiriq, do'st so'rovi va chat xabarlari bildirishnoma bo'lib keladi
+- Sozlamalar → "Fonda doimiy ishlash" orqali yoqish/o'chirish mumkin (standart: yoqilgan)
+- Telefon sozlamalarida (Realme/Oppo/Xiaomi/Samsung): Ilova → Batareya → "Cheklovsiz", "Avtomatik ishga tushirish"ni yoqing, ilovani so'nggi ilovalar ro'yxatida qulflang
+- Hisobdan chiqilganda xizmat to'xtatiladi
+
+## v1.7.1
+- Status bar (bildirishnoma) ikonkasi: shaxmat shohi (`android_overlay/app/src/main/res/drawable/ic_stat_notify.xml`), oltin rang urg'usi bilan
+
+## v1.7.2 — Yangi ikonkalar
+- Ilova ikonkasi qayta chizildi: qora fon, oq ot, oltin poydevor; shaxmat taxtasi ishorasi; adaptive + round + **monochrome** (Android 13+ "Themed icons")
+- Status bar ikonkasi endi ilova ikonkasidagi ot bilan bir xil (24dp, ko'z kesilgan, bildirishnoma rangi oltin)
+
+## v1.7.3 — Yurish animatsiyasi
+- Har bir yurishda dona katakdan katakka silliq suriladi (o'z yurishing, AI, onlayn raqib, mahalliy o'yin)
+- Shaxmat: rokirovkada shoh bilan birga rok ham suriladi; yeyilgan dona (en passant ham) so'nib yo'qoladi; piyoda ferzga aylanishi surilish tugagach ko'rinadi
+- Shashka: ko'p sakrashda dona zig-zag yo'l bo'ylab yuradi, yeyilgan donalar sakrash paytida so'nadi
+- Ortga qaytarish (undo) va yangi o'yin animatsiyasiz, darhol almashadi

@@ -169,3 +169,41 @@ class Crown extends StatelessWidget {
   Widget build(BuildContext context) =>
       Icon(Icons.workspace_premium_rounded, size: size, color: color);
 }
+
+/// Vaqt tanlash: 0 = vaqtsiz, qolganlari millisekundda.
+const kTimeOptions = [0, 180000, 300000, 600000];
+
+class TimeChips extends StatelessWidget {
+  final int value;
+  final ValueChanged<int> onChanged;
+  const TimeChips({required this.value, required this.onChanged});
+  static String label(int ms) => ms == 0 ? 'Vaqtsiz' : '${ms ~/ 60000} daq';
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      for (int i = 0; i < kTimeOptions.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => onChanged(kTimeOptions[i]),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: value == kTimeOptions[i] ? Colors.white : C.card2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: C.line),
+              ),
+              child: Text(label(kTimeOptions[i]),
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: value == kTimeOptions[i] ? Colors.black : Colors.white)),
+            ),
+          ),
+        ),
+      ],
+    ]);
+  }
+}

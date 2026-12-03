@@ -6,7 +6,10 @@ import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../services/shop_service.dart';
 import '../theme.dart';
+import '../services/rank_service.dart';
+import '../widgets/rank_widgets.dart';
 import '../widgets/common.dart';
+import '../widgets/clan_widgets.dart';
 import 'player_profile_screen.dart';
 
 class LeaderboardScreen extends StatefulWidget {
@@ -131,6 +134,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               final docs = _merge(snap.data?.docs ?? const [], snapAll.data?.docs ?? const []);
               Map<String, dynamic>? mine;
               for (final d in docs) { if (d['uid'] == uid) mine = d; }
+              // Ro'yxatda ko'ringan o'rin bilan bir xil bo'lishi uchun (teng reytingda ham)
+              final listRank = docs.indexWhere((d) => d['uid'] == uid) + 1;
               return Column(children: [
                 Expanded(
                   child: ListView.separated(
@@ -157,17 +162,27 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(d['name'] ?? '',
-                                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 15,
-                                      color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink)),
+                              Row(children: [
+                                Flexible(
+                                  child: Text(d['name'] ?? '',
+                                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15,
+                                          color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink)),
+                                ),
+                                if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 70),
+                                ],
+                              ]),
                               Text('@${d['username'] ?? ''} \u00B7 ID #${d['pid'] ?? ''}',
                                   maxLines: 1, overflow: TextOverflow.ellipsis,
                                   style: TextStyle(color: C.muted, fontSize: 11.5)),
                             ]),
                           ),
+                          RankBadge(RankService.of(RankService.starsOf(d)), size: 36, animated: false),
+                          const SizedBox(width: 10),
                           Text('${d[keys[tab]] ?? 1200}',
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ]),
@@ -180,7 +195,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   FutureBuilder<int?>(
                     key: ValueKey('$tab-${mine?[keys[tab]]}'),
                     future: _rank((mine?[keys[tab]] ?? 1200) as int),
-                    builder: (c, s) => Container(
+                    builder: (c, s) {
+                      final r = listRank > 0 ? listRank : s.data;
+                      return Container(
                       margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -193,7 +210,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            s.data == null ? 'Sizning o\u2018rningiz' : 'Sizning o\u2018rningiz: ${s.data}-o\u2018rin',
+                            r == null ? 'Sizning o\u2018rningiz' : 'Sizning o\u2018rningiz: $r-o\u2018rin',
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                         ),
                         StreamBuilder<Map<String, dynamic>?>(
@@ -202,7 +219,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
                         ),
                       ]),
-                    ),
+                    );
+                    },
                   ),
               ]);
               },

@@ -7,7 +7,10 @@ import '../services/friends_service.dart';
 import '../services/shop_service.dart';
 import '../services/user_service.dart';
 import '../theme.dart';
+import '../services/rank_service.dart';
+import '../widgets/rank_widgets.dart';
 import '../widgets/common.dart';
+import '../widgets/clan_widgets.dart';
 
 /// Istalgan o'yinchining ommaviy profili: ID, reyting, statistika.
 class PlayerProfileScreen extends StatefulWidget {
@@ -89,7 +92,20 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
               const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: TopBar('Profil')),
               Expanded(
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
-                  Center(child: Avatar(name, photo: d['photo'], size: 104, frame: d['frame'])),
+                  Center(
+                    child: SizedBox(
+                      width: 104,
+                      height: 104,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Avatar(name, photo: d['photo'], size: 104, frame: d['frame']),
+                        Positioned(
+                          right: -10,
+                          bottom: -8,
+                          child: RankBadge(RankService.of(RankService.starsOf(d)), size: 50, animated: false),
+                        ),
+                      ]),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Center(
                     child: Text(name,
@@ -106,6 +122,12 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
                           style: TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
                     ),
                   Center(child: Text('ID: #${d['pid'] ?? ''}', style: TextStyle(color: C.muted))),
+                  if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Center(child: ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 160)),
+                  ],
+                  const SizedBox(height: 10),
+                  Center(child: RankChip(RankService.of(RankService.starsOf(d)), height: 30)),
                   const SizedBox(height: 16),
                   AppCard(
                     padding: const EdgeInsets.symmetric(vertical: 16),

@@ -5,6 +5,7 @@ import '../services/shop_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'game_select_screen.dart';
+import 'clan_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final ValueChanged<int> onTab;
@@ -34,6 +35,12 @@ class HomeScreen extends StatelessWidget {
               const Text('NEXT BOARD',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 2)),
               const Spacer(),
+              IconButton(
+                tooltip: 'Clan',
+                onPressed: () => openClans(context),
+                icon: Icon(Icons.shield_outlined, color: C.gold, size: 26),
+              ),
+              const SizedBox(width: 4),
               GestureDetector(
                 onTap: () => onTab(4),
                 child: ValueListenableBuilder<int>(

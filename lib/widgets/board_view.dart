@@ -93,14 +93,18 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   double _totalMs = 520;
   bool _warm = false; // o'yin boshida shader/glif keshini isitish (birinchi yurish "uchib ketmasligi" uchun)
   Timer? _warmTimer;
-  late List<String?> _prev = List.of(widget.engine.board);
-  late int _plies = widget.engine.plies;
+  // MUHIM: `late` emas! `late` bo'lsa birinchi marta didUpdateWidget ichida (dvijok allaqachon
+  // yurib bo'lgandan keyin) hisoblanib, birinchi yurish animatsiyasiz o'tib ketardi.
+  List<String?> _prev = const [];
+  int _plies = 0;
   _Anim? _anim;
   final BoardTheme theme = BoardThemes.random(); // bu o'yin uchun tasodifiy taxta
 
   @override
   void initState() {
     super.initState();
+    _prev = List.of(widget.engine.board);
+    _plies = widget.engine.plies;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() => _warm = true);
@@ -209,7 +213,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     for (int i = 0; i < path.length - 1; i++) {
       dist += _cheb(path[i], path[i + 1]);
     }
-    final ms = (380 + 70 * dist).clamp(520, 1500).toInt();
+    final ms = (200 + 32 * dist).clamp(260, 480).toInt();
     _anim = _Anim(slides, ghosts, hidden);
     _totalMs = ms.toDouble();
     _elapsedMs = 0;
@@ -278,15 +282,16 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
           _at(const Offset(0, 0), cell, _piece(p, cell), scale: 1.08, opacity: 0.02),
       ];
     }
+    final chess = widget.game == 'chess';
     final raw = _ctl.value;
-    final eased = Curves.easeInOutSine.transform(raw);
+    final eased = Curves.easeOutCubic.transform(raw);
     final out = <Widget>[];
     for (final g in a.ghosts) {
       final k = ((raw - g.start) / (g.end - g.start)).clamp(0.0, 1.0);
       if (k >= 1.0) continue;
       final fade = Curves.easeIn.transform(k);
       out.add(_at(_pos(g.sq, cell), cell, _piece(g.piece, cell),
-          scale: 1.0 - .35 * fade, opacity: 1.0 - fade));
+          scale: chess ? 1.0 : 1.0 - .35 * fade, opacity: 1.0 - fade));
     }
     for (final s in a.slides) {
       final n = s.path.length - 1;
@@ -294,7 +299,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       final i = math.min(x.floor(), n - 1);
       final f = x - i;
       final o = Offset.lerp(_pos(s.path[i], cell), _pos(s.path[i + 1], cell), f)!;
-      out.add(_at(o, cell, _piece(s.piece, cell), scale: 1.0 + .16 * math.sin(math.pi * eased)));
+      out.add(_at(o, cell, _piece(s.piece, cell),
+          scale: chess ? 1.0 : 1.0 + .16 * math.sin(math.pi * eased)));
     }
     return out;
   }
@@ -344,6 +350,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
         final cell = cons.maxWidth / 8;
         return Stack(children: [
           Positioned.fill(
+            child: RepaintBoundary(
             child: Column(children: [
               for (int r = 0; r < 8; r++)
                 Expanded(
@@ -415,16 +422,17 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                   ]),
                 ),
             ]),
+            ),
           ),
           // Donalar qatlami (bosishlarga xalaqit bermaydi)
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedBuilder(
                 animation: _ctl,
-                child: _staticPieces(cell),
+                child: RepaintBoundary(child: _staticPieces(cell)),
                 builder: (context, staticLayer) => Stack(
                   fit: StackFit.expand,
-                  children: [staticLayer!, ..._moving(cell)],
+                  children: [staticLayer!, RepaintBoundary(child: Stack(fit: StackFit.expand, children: _moving(cell)))],
                 ),
               ),
             ),

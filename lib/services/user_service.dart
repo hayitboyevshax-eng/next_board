@@ -3,10 +3,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../game/games.dart';
 import 'auth_service.dart';
+import 'rank_service.dart';
 
 class Reward {
   final int coins, stars, delta, newRating;
-  const Reward(this.coins, this.stars, this.delta, this.newRating);
+  final int newStars; // yig'ilgan jami yulduzlar (daraja progressi uchun)
+  final Rank? rankUp; // yangi darajaga chiqqan bo'lsa shu daraja
+  final int rankBonus; // daraja uchun berilgan tanga
+  const Reward(this.coins, this.stars, this.delta, this.newRating,
+      {this.newStars = 0, this.rankUp, this.rankBonus = 0});
 }
 
 /// Mavsum yakunlanganda beriladigan mukofot natijasi
@@ -156,6 +161,7 @@ class UserService {
     required String mode,
     int oppRating = 1200,
     String oppName = '',
+    int level = 1, // kompyuter qiyinligi: 0 = eng oson
   }) async {
     final r = ref(uid);
     final snap = await r.get();
@@ -170,15 +176,32 @@ class UserService {
       if (result == 'win' && delta < 5) delta = 5;
       if (result == 'loss' && delta > -5) delta = -5;
       coins = result == 'win' ? 25 : (result == 'draw' ? 10 : 5);
-      stars = result == 'win' ? 12 : (result == 'draw' ? 4 : 1);
+      stars = result == 'win' ? 8 : (result == 'draw' ? 3 : 0);
     } else if (mode == 'ai') {
       coins = result == 'win' ? 10 : (result == 'draw' ? 4 : 1);
-      stars = result == 'win' ? 3 : 0;
+      // eng oson darajada (0) faqat g'alaba uchun 1 ⭐; qolgan darajalarda g'alaba uchun 2 ⭐
+      stars = result == 'win' ? (level == 0 ? 1 : 2) : 0;
+    }
+    // ---- Daraja (Rank): yulduzlar bo'yicha. Yangi darajaga chiqsa — bir martalik tanga mukofoti ----
+    final oldStars = ((d['stars'] ?? 0) as num).toInt();
+    final newStars = oldStars + stars;
+    final rankBefore = RankService.of(oldStars);
+    final rankAfter = RankService.of(newStars);
+    // rankClaimed yo'q (eski o'yinchi) bo'lsa — hozirgi daraja uchun orqaga qarab mukofot berilmaydi
+    final claimed = ((d['rankClaimed'] ?? rankBefore.n) as num).toInt();
+    int rankBonus = 0;
+    Rank? rankUp;
+    if (rankAfter.n > claimed) {
+      for (int i = claimed; i < rankAfter.n; i++) {
+        rankBonus += RankService.all[i].coins;
+      }
+      rankUp = rankAfter;
     }
     final upd = <String, dynamic>{
       'games': FieldValue.increment(1),
-      'coins': FieldValue.increment(coins),
+      'coins': FieldValue.increment(coins + rankBonus),
       'stars': FieldValue.increment(stars),
+      if (rankAfter.n > claimed) 'rankClaimed': rankAfter.n,
     };
     if (result == 'win') upd['wins'] = FieldValue.increment(1);
     if (result == 'loss') upd['losses'] = FieldValue.increment(1);
@@ -196,6 +219,7 @@ class UserService {
       'delta': delta,
       'created': DateTime.now().millisecondsSinceEpoch,
     });
-    return Reward(coins, stars, delta, my + delta);
+    return Reward(coins, stars, delta, my + delta,
+        newStars: newStars, rankUp: rankUp, rankBonus: rankBonus);
   }
 }

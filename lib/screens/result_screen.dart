@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
 import '../i18n.dart';
 import '../services/user_service.dart';
+import '../services/rank_service.dart';
+import '../widgets/rank_widgets.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'game_screen.dart';
@@ -14,6 +16,7 @@ class ResultScreen extends StatelessWidget {
   final int level;
   final String? room;
   final int timeMs;
+  final bool winnerTop; // faqat 'local' rejim: g'olib tepada o'tirgan o'yinchi bo'lsa, yozuv unga qarab aylantiriladi
   const ResultScreen({
     required this.kind,
     required this.title,
@@ -24,6 +27,7 @@ class ResultScreen extends StatelessWidget {
     this.level = 1,
     this.room,
     this.timeMs = 300000,
+    this.winnerTop = false,
   });
 
   @override
@@ -56,8 +60,11 @@ class ResultScreen extends StatelessWidget {
                   size: 150, color: col),
               ),
               const SizedBox(height: 14),
-              Text(title, textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: col)),
+              RotatedBox(
+                quarterTurns: winnerTop ? 2 : 0,
+                child: Text(title, textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: col)),
+              ),
               const SizedBox(height: 4),
               Text(sub, style: TextStyle(color: C.muted)),
               const SizedBox(height: 22),
@@ -71,6 +78,15 @@ class ResultScreen extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text('+${r.stars}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                 ]),
+              if (r != null && r.stars > 0) ...[
+                const SizedBox(height: 14),
+                Row(children: [
+                  RankChip(RankService.of(r.newStars)),
+                  const SizedBox(width: 12),
+                  Expanded(child: RankProgress(r.newStars)),
+                ]),
+              ],
+              if (r?.rankUp != null) _RankUpTrigger(r!.rankUp!, r.rankBonus),
               const SizedBox(height: 18),
               if (r != null && mode == 'online')
                 AppCard(
@@ -111,4 +127,28 @@ class ResultScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ekran ochilgach "Yangi daraja!" oynasini bir marta ko'rsatadi (o'zi ko'rinmaydi).
+class _RankUpTrigger extends StatefulWidget {
+  final Rank rank;
+  final int bonus;
+  const _RankUpTrigger(this.rank, this.bonus);
+  @override
+  State<_RankUpTrigger> createState() => _RankUpTriggerState();
+}
+
+class _RankUpTriggerState extends State<_RankUpTrigger> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (mounted) showRankUp(context, widget.rank, widget.bonus);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

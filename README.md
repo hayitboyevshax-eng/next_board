@@ -1,4 +1,4 @@
-# Next Board (uz.nextchess.org) — v1.9.0
+# Next Board (uz.nextchess.org) — v1.11.0
 
 Flutter: Shaxmat + Shashka, Online (Firestore) / Offline (AI, 2 kishi), Login (Email, Google, Mehmon), Reyting, Profil.
 
@@ -16,6 +16,17 @@ Flutter: Shaxmat + Shashka, Online (Firestore) / Offline (AI, 2 kishi), Login (E
 - Matnlar manba kodida o‘zbekcha (lotin) qoladi; `lib/i18n.dart` dagi `Text` vidjeti va `tr()` ularni o‘giradi (ruscha/inglizcha — lug‘atdan, kirilcha — avtomatik transliteratsiya)
 - Yangi matn qo‘shsangiz, `lib/i18n.dart` dagi `_dict` ga `"o‘zbekcha": ["ruscha", "inglizcha"]` qo‘shing (o‘zgaruvchan qism uchun `{}` va `{1}`, `{2}`)
 - Sozlamalar → **Telegram kanal**: `t.me/next_board` (bosilsa Telegram ochiladi)
+
+## v1.11.0 — Clanlar
+- **Clan yaratish**: nom (3–20 belgi, takrorlanmas), **clan haqida ma'lumot** (200 belgigacha), **davlat bayrog'i** (ro'yxatdan qidirib tanlanadi) va **clan rasmi** (galereyadan)
+- Bitta clanda **ko'pi bilan 40 a'zo** (chegara ham ilovada, ham `firestore.rules` da tekshiriladi)
+- Clan **belgisi (Title)** — [bayroq + clan nomi] o'yinchi ismi yonida chiqadi: profil, reyting jadvali, do'stlar ro'yxati, o'yin paneli. Bosilsa clan sahifasi ochiladi
+- Bosh sahifada qalqon tugmasi va Profilda **Clan kartasi** orqali kiriladi. Clanlar ro'yxati: top (a'zolar soni bo'yicha) va nom bo'yicha qidirish
+- Rahbar: tahrirlash, a'zoni chiqarish, rahbarlikni topshirish, clanni tarqatish. A'zo: qo'shilish / chiqish (rahbar chiqsa — rahbarlik eng eski a'zoga o'tadi, oxirgi a'zo chiqsa clan o'chadi)
+- Rasm Firebase Storage'siz saqlanadi: 300x300 gacha kichraytirilib, base64 holida `clanPhotos/{id}` hujjatida (Blaze tarif kerak emas)
+- Firestore: `clans/{id}` va `clanPhotos/{id}`, foydalanuvchi hujjatida `clanId`
+- **MUHIM:** `firestore.rules` yangilandi — Firebase Console → Firestore → Rules ga yangi faylni qo'ying
+- Yangi paket: `image_picker`
 
 ## v1.10.0 — Mavsumlar
 - Har **14 kunda** barcha reytinglar 1200 ga qaytadi (mavsum 2026-12-03 00:00 Toshkent vaqtidan hisoblanadi)

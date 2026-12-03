@@ -4,8 +4,11 @@ import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../services/shop_service.dart';
+import '../services/rank_service.dart';
+import '../widgets/rank_widgets.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/clan_widgets.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 
@@ -56,7 +59,20 @@ class ProfileScreen extends StatelessWidget {
                     context, MaterialPageRoute(builder: (_) => const SettingsScreen())),
               ),
             ),
-            Center(child: Avatar(name, photo: d['photo'], size: 104, frame: d['frame'])),
+            Center(
+              child: SizedBox(
+                width: 104,
+                height: 104,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Avatar(name, photo: d['photo'], size: 104, frame: d['frame']),
+                  Positioned(
+                    right: -10,
+                    bottom: -8,
+                    child: RankBadge(RankService.of(RankService.starsOf(d)), size: 50, animated: false),
+                  ),
+                ]),
+              ),
+            ),
             const SizedBox(height: 12),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const SizedBox(width: 48), // qalam tugmasi bilan simmetriya: ism aynan o'rtada turadi
@@ -75,7 +91,15 @@ class ProfileScreen extends StatelessWidget {
                   style: TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
             Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  ID: #${d['pid'] ?? ''}' : 'ID: #${d['pid'] ?? ''}',
                 style: TextStyle(color: C.muted))),
+            if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Center(child: ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 160)),
+            ],
             const SizedBox(height: 16),
+            RankCard(RankService.starsOf(d)),
+            const SizedBox(height: 14),
+            ClanEntryCard(clanId: d['clanId']),
+            const SizedBox(height: 14),
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Row(children: [

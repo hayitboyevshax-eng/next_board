@@ -54,5 +54,11 @@ class Sfx {
   // Ovoz balandligi pasaytirilgan (1.0 = to'liq). delayMs — dona qo'nganda eshitilishi uchun
   static void move({int delayMs = 0}) => _play('move', .38, delayMs);
   static void capture({int delayMs = 0}) => _play('capture', .5, delayMs);
-  static void end() => _play('end', .45, 0);
+  /// O'yin tugash ovozi. Qaytgan Future ovoz oxirigacha yangrab bo'lgach (end.wav ~0.7s) tugaydi —
+  /// natija ekrani shundan keyin ochiladi.
+  static Future<void> end() async {
+    if (!enabled) return;
+    _play('end', .45, 0);
+    await Future.delayed(const Duration(milliseconds: 850));
+  }
 }

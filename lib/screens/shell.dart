@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import '../services/friends_service.dart';
 import '../services/shop_service.dart';
 import '../services/user_service.dart';
+import '../services/clan_service.dart';
 import '../services/notifier.dart';
 import 'friends_screen.dart';
 import 'home_screen.dart';
@@ -36,6 +37,7 @@ class _ShellState extends State<Shell> {
     final u = AuthService.user;
     if (u != null) {
       _userSub = UserService.watch(u.uid).listen(ShopService.sync, onError: (_) {});
+      ClanService.start();
       _checkSeason();
       _seasonTimer = Timer.periodic(const Duration(minutes: 1), (_) {
         if (UserService.season != _seasonSeen) {
@@ -86,6 +88,7 @@ class _ShellState extends State<Shell> {
   void dispose() {
     _userSub?.cancel();
     _seasonTimer?.cancel();
+    ClanService.stop();
     Notifier.instance.stop();
     super.dispose();
   }

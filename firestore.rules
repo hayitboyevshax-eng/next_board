@@ -4,7 +4,13 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      // clanTag: 1–12 belgili matn (yoki umuman bo'lmasin)
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && (!('clanTag' in request.resource.data)
+            || (request.resource.data.clanTag is string
+                && request.resource.data.clanTag.size() >= 1
+                && request.resource.data.clanTag.size() <= 12));
+      allow delete: if request.auth != null && request.auth.uid == uid;
 
       match /history/{h} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
@@ -29,6 +35,68 @@ service cloud.firestore {
       match /chat/{m} {
         allow read, write: if request.auth != null;
       }
+    }
+
+    // ---------- Clanlar ----------
+    // clans/{id}: {name, nameLower, about, flag, owner, members:[uid], count, emblem(0..11), created}
+    // Bitta clanda ko'pi bilan 40 a'zo. A'zo bo'lish/chiqish faqat 'members' va 'count' ni o'zgartiradi
+    // va faqat o'zining uid'ini qo'shadi/olib tashlaydi. Rahbar (owner) a'zolarni chiqara oladi,
+    // ma'lumotni tahrirlaydi va clanni o'chiradi.
+    function clanOwnerEdit() {
+      let n = request.resource.data;
+      return resource.data.owner == request.auth.uid
+        && n.members.size() <= 40
+        && n.count == n.members.size()
+        && n.owner in n.members
+        && n.name is string && n.name.size() >= 3 && n.name.size() <= 20
+        && n.about is string && n.about.size() <= 200
+        && (!('emblem' in n) || (n.emblem is int && n.emblem >= 0 && n.emblem < 12));
+    }
+
+    function clanJoinLeave() {
+      let o = resource.data;
+      let n = request.resource.data;
+      return n.diff(o).affectedKeys().hasOnly(['members', 'count'])
+        && n.members.size() <= 40
+        && n.count == n.members.size()
+        && (
+          (n.members.size() == o.members.size() + 1
+            && n.members.hasAll(o.members)
+            && request.auth.uid in n.members
+            && !(request.auth.uid in o.members))
+          ||
+          (n.members.size() == o.members.size() - 1
+            && o.members.hasAll(n.members)
+            && request.auth.uid in o.members
+            && !(request.auth.uid in n.members))
+        );
+    }
+
+    match /clans/{cid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.count == 1
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.about is string
+        && request.resource.data.about.size() <= 200
+        && (!('emblem' in request.resource.data)
+            || (request.resource.data.emblem is int
+                && request.resource.data.emblem >= 0
+                && request.resource.data.emblem < 12));
+      allow update: if request.auth != null && (clanOwnerEdit() || clanJoinLeave());
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
+    // Eski yuklangan clan rasmlari: endi YANGI rasm yuklab bo'lmaydi (faqat tayyor emblemalar).
+    // O'qish ham yopilgan; rahbar faqat eskisini o'chira oladi.
+    match /clanPhotos/{cid} {
+      allow read, create, update: if false;
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/clans/$(cid)).data.owner == request.auth.uid;
     }
 
     // O'yinga chaqiriqlar

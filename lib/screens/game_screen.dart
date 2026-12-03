@@ -17,6 +17,7 @@ import '../theme.dart';
 import '../widgets/board_view.dart';
 import '../widgets/place_board_view.dart';
 import '../widgets/common.dart';
+import '../widgets/clan_widgets.dart';
 import 'player_profile_screen.dart';
 import 'result_screen.dart';
 
@@ -349,7 +350,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _aiTurn() async {
     setState(() => thinking = true);
-    final minWait = Future.delayed(const Duration(milliseconds: 600)); // oldingi yurish animatsiyasi tugasin
+    final minWait = Future.delayed(Duration(milliseconds: 900 + (DateTime.now().millisecondsSinceEpoch % 700))); // inson kabi o'ylab yuradi; oldingi yurish animatsiyasi tugasin
     List<int>? mv;
     try {
       mv = await compute(_aiEntry, [engine.clone(), widget.level]);
@@ -379,19 +380,22 @@ class _GameScreenState extends State<GameScreen> {
     if (ended) return;
     ended = true;
     ticker?.cancel();
-    Sfx.end();
+    final soundDone = Sfx.end(); // natija ekrani ovoz tugagach ochiladi
     setState(() {});
     if (widget.mode == 'local') {
       final title = outcome == 'draw' ? 'Durang' : (outcome == 'white' ? '${ginfo.firstName} g\u2018alaba qildi!' : '${ginfo.secondName} g\u2018alaba qildi!');
+      await soundDone;
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(
           builder: (_) => ResultScreen(kind: outcome == 'draw' ? 'draw' : 'win', title: title,
-              sub: reason, reward: null, game: widget.game, mode: 'local', level: widget.level, timeMs: widget.timeMs)));
+              sub: reason, reward: null, game: widget.game, mode: 'local', level: widget.level, timeMs: widget.timeMs,
+              winnerTop: outcome == 'black')));
       return;
     }
     final myColor = (widget.mode == 'ai' || iAmWhite) ? 'white' : 'black';
     if (isLan) {
       final r = outcome == 'draw' ? 'draw' : (outcome == myColor ? 'win' : 'loss');
+      await soundDone;
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(
           builder: (_) => ResultScreen(
@@ -410,8 +414,9 @@ class _GameScreenState extends State<GameScreen> {
     try {
       reward = await UserService.record(
         uid: uid, game: widget.game, result: res, mode: widget.mode,
-        oppRating: oppRating, oppName: oppName).timeout(const Duration(seconds: 6));
+        oppRating: oppRating, oppName: oppName, level: widget.level).timeout(const Duration(seconds: 6));
     } catch (_) {}
+    await soundDone;
     if (!mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(
         builder: (_) => ResultScreen(
@@ -594,6 +599,10 @@ class _GameScreenState extends State<GameScreen> {
               const SizedBox(width: 6),
               Text(rating == null ? (white ? ginfo.firstName : ginfo.secondName) : '$rating',
                   style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+              if (user?['clanId'] is String && (user!['clanId'] as String).isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Flexible(child: ClanTag(user!['clanId'], tag: user!['clanTag'], tappable: false, maxNameWidth: 70)),
+              ],
             ]),
             if (user != null)
               Text('@${user['username'] ?? ''} \u00B7 ID #${user['pid'] ?? ''}',
@@ -660,7 +669,11 @@ class _GameScreenState extends State<GameScreen> {
                 ),
               ),
               Expanded(
-                child: Center(
+                child: LayoutBuilder(builder: (context, bc) => OverflowBox(
+                  // taxta yon chekkalarga 14px dan 4px gacha yaqinlashadi (+20px kengroq)
+                  maxWidth: bc.maxWidth + 20,
+                  maxHeight: bc.maxHeight,
+                  child: Center(
                   child: AspectRatio(
                     aspectRatio: engine is PlaceEngine
                         ? (engine as PlaceEngine).cols / (engine as PlaceEngine).rows
@@ -676,12 +689,6 @@ class _GameScreenState extends State<GameScreen> {
                         BoardView(
                           engine: engine, game: widget.game, flip: flip,
                           selected: sel, targets: targets, onTap: _tap),
-                      if (thinking)
-                        Positioned(
-                          right: 8, top: 8,
-                          child: SizedBox(width: 16, height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
-                        ),
                       if (waiting)
                         Positioned.fill(child: Container(
                           color: Colors.black54, alignment: Alignment.center,
@@ -689,6 +696,7 @@ class _GameScreenState extends State<GameScreen> {
                     ]),
                   ),
                 ),
+                )),
               ),
               const SizedBox(height: 10),
               _bar(botName, botRating, topWhite ? bMs : wMs, !topWhite,

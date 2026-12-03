@@ -2,7 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'i18n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const kAppVersion = '1.9.0';
+const kAppVersion = '1.11.0';
 const kPackage = 'uz.nextchess.org';
 
 /// Ilova mavzusi: system / yorug' / qorong'u. Tanlov saqlanadi.

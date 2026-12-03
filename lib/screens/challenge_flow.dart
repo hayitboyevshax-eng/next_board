@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/friends_service.dart';

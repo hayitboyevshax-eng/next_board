@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../services/auth_service.dart';
 import '../services/shop_service.dart';
 import '../services/user_service.dart';
@@ -98,7 +99,7 @@ class _ShopScreenState extends State<ShopScreen> {
       label = const Text('Tanlash', style: TextStyle(fontWeight: FontWeight.w700));
     } else {
       label = Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(Icons.monetization_on_rounded, size: 18, color: C.gold),
+        Icon(Icons.monetization_on_rounded, size: 18, color: C.gold),
         const SizedBox(width: 5),
         Text('${it.price}', style: const TextStyle(fontWeight: FontWeight.w800)),
       ]);
@@ -173,7 +174,7 @@ class _ShopScreenState extends State<ShopScreen> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const TopBar('Do‘kon'),
+                const TopBar('Do‘kon', back: false),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
@@ -182,11 +183,11 @@ class _ShopScreenState extends State<ShopScreen> {
                     border: Border.all(color: C.line),
                   ),
                   child: Row(children: [
-                    const Icon(Icons.monetization_on_rounded, color: C.gold, size: 28),
+                    Icon(Icons.monetization_on_rounded, color: C.gold, size: 28),
                     const SizedBox(width: 10),
                     Text('$coins', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text('tanga — o‘yin yutib toping',
                           style: TextStyle(color: C.muted, fontSize: 13)),
                     ),

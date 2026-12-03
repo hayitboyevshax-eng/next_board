@@ -38,18 +38,21 @@ class Sfx {
     } catch (_) {}
   }
 
-  static Future<void> _play(String file) async {
+  static Future<void> _play(String file, double volume, int delayMs) async {
     if (!enabled) return;
     try {
+      if (delayMs > 0) await Future.delayed(Duration(milliseconds: delayMs));
+      if (!enabled) return;
       await _ensurePool();
       if (_pool.isEmpty) return;
       final p = _pool[_next++ % _pool.length];
       await p.stop();
-      await p.play(AssetSource('sounds/$file.wav'), volume: 1.0);
+      await p.play(AssetSource('sounds/$file.wav'), volume: volume);
     } catch (_) {}
   }
 
-  static void move() => _play('move');
-  static void capture() => _play('capture');
-  static void end() => _play('end');
+  // Ovoz balandligi pasaytirilgan (1.0 = to'liq). delayMs — dona qo'nganda eshitilishi uchun
+  static void move({int delayMs = 0}) => _play('move', .38, delayMs);
+  static void capture({int delayMs = 0}) => _play('capture', .5, delayMs);
+  static void end() => _play('end', .45, 0);
 }

@@ -11,6 +11,18 @@ Flutter: Shaxmat + Shashka, Online (Firestore) / Offline (AI, 2 kishi), Login (E
      B9:7E:00:3D:85:29:C5:CB:CE:89:6B:08:FE:BC:5A:0C:DA:4C:5F:DD
    - Yangi google-services.json ni yuklab oling va `android_overlay/app/google-services.json` o'rniga qo'ying
 
+## Tillar va Telegram kanal
+- Sozlamalar → **Til**: O‘zbekcha (lotin), Ўзбекча (кирилл), Русский, English. Tanlov saqlanadi
+- Matnlar manba kodida o‘zbekcha (lotin) qoladi; `lib/i18n.dart` dagi `Text` vidjeti va `tr()` ularni o‘giradi (ruscha/inglizcha — lug‘atdan, kirilcha — avtomatik transliteratsiya)
+- Yangi matn qo‘shsangiz, `lib/i18n.dart` dagi `_dict` ga `"o‘zbekcha": ["ruscha", "inglizcha"]` qo‘shing (o‘zgaruvchan qism uchun `{}` va `{1}`, `{2}`)
+- Sozlamalar → **Telegram kanal**: `t.me/next_board` (bosilsa Telegram ochiladi)
+
+## v1.10.0 — Mavsumlar
+- Har **14 kunda** barcha reytinglar 1200 ga qaytadi (mavsum 2026-12-03 00:00 Toshkent vaqtidan hisoblanadi)
+- Reyting jadvalida "Mavsum tugashiga ..." hisoblagichi
+- Mavsum yakunida o'rniga qarab tanga mukofoti: 1-o'rin 300, 2-o'rin 200, 3-o'rin 150, 4-10: 75, 11-50: 25
+- Reyting maydonlari mavsumga bog'langan (`chessRating_s0`, `rating_s0` ...); eski maydonlar ishlatilmaydi
+
 ## v1.9.0 — Yangi o'yinlar
 - **Qarshi shashka** (kim donalarini yo'qotsa yoki yura olmay qolsa — yutadi), **Reversi**, **4 qatorga**, **Gomoku** (15x15, 5 ta qator)
 - Hammasida: online (reytingli), kompyuterga qarshi (3 daraja), ikki kishi, hotspot, do'stga chaqiriq, reyting jadvali va profil statistikasi

@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter/services.dart';
 import '../game/games.dart';
 import '../services/lan_service.dart';
@@ -168,9 +169,9 @@ class _LanScreenState extends State<LanScreen> {
               border: Border.all(color: C.line),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(ic, size: 20, color: on ? Colors.black : Colors.white70),
+              Icon(ic, size: 20, color: on ? C.onInk : C.soft),
               const SizedBox(width: 8),
-              Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.black : C.ink)),
+              Text(t, style: TextStyle(fontWeight: FontWeight.w700, color: on ? C.onInk : C.ink)),
             ]),
           ),
         ),
@@ -182,11 +183,11 @@ class _LanScreenState extends State<LanScreen> {
           Container(
             width: 22, height: 22,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: C.card2, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: C.card2, shape: BoxShape.circle),
             child: Text('$n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(t, style: const TextStyle(color: C.muted, fontSize: 13.5, height: 1.3))),
+          Expanded(child: Text(t, style: TextStyle(color: C.muted, fontSize: 13.5, height: 1.3))),
         ]),
       );
 
@@ -196,20 +197,20 @@ class _LanScreenState extends State<LanScreen> {
         AppCard(
           padding: const EdgeInsets.all(20),
           child: Column(children: [
-            const SizedBox(width: 44, height: 44,
+            SizedBox(width: 44, height: 44,
                 child: CircularProgressIndicator(strokeWidth: 3, color: C.ink)),
             const SizedBox(height: 16),
             const Text('Raqib kutilmoqda...', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text('$gameLabel  •  siz ${(host!.hostWhite ? ginfo.firstName : ginfo.secondName).toLowerCase()} tomonda  •  ${TimeChips.label(timeMs)}',
-                style: const TextStyle(color: C.muted, fontSize: 13)),
+                style: TextStyle(color: C.muted, fontSize: 13)),
             const SizedBox(height: 18),
-            const Text('Sizning IP manzilingiz', style: TextStyle(color: C.muted, fontSize: 13)),
+            Text('Sizning IP manzilingiz', style: TextStyle(color: C.muted, fontSize: 13)),
             const SizedBox(height: 8),
             if (!ipsReady)
-              const Text('Aniqlanmoqda...', style: TextStyle(color: C.muted))
+              Text('Aniqlanmoqda...', style: TextStyle(color: C.muted))
             else if (myIps.isEmpty)
-              const Text('Topilmadi — hotspot yoqilganini tekshiring',
+              Text('Topilmadi — hotspot yoqilganini tekshiring',
                   textAlign: TextAlign.center, style: TextStyle(color: C.red))
             else
               for (final a in myIps)
@@ -227,7 +228,7 @@ class _LanScreenState extends State<LanScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(a, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 1)),
                         const SizedBox(width: 10),
-                        const Icon(Icons.copy_rounded, color: C.muted, size: 20),
+                        Icon(Icons.copy_rounded, color: C.muted, size: 20),
                       ]),
                     ),
                   ),
@@ -257,7 +258,7 @@ class _LanScreenState extends State<LanScreen> {
           const SizedBox(height: 10),
           Text('$gameLabel — xona ochish', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Avval telefoningizda Hotspotni yoqing',
+          Text('Avval telefoningizda Hotspotni yoqing',
               textAlign: TextAlign.center, style: TextStyle(color: C.muted)),
           const SizedBox(height: 16),
           const Align(
@@ -283,7 +284,7 @@ class _LanScreenState extends State<LanScreen> {
                     child: Text([ginfo.firstName, ginfo.secondName, 'Tasodifiy'][i],
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: colorChoice == i ? Colors.black : C.ink)),
+                            color: colorChoice == i ? C.onInk : C.ink)),
                   ),
                 ),
               ),
@@ -302,7 +303,7 @@ class _LanScreenState extends State<LanScreen> {
         ]),
       ),
       const SizedBox(height: 14),
-      const Text(
+      Text(
           'Eslatma: ikkala telefon bitta hotspot / Wi-Fi tarmog‘ida bo‘lishi kerak. Internet shart emas.',
           textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 12.5)),
     ]);
@@ -323,7 +324,7 @@ class _LanScreenState extends State<LanScreen> {
               Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               Text('$g  •  ${p.ip}${p.busy ? '  •  band' : ''}',
-                  style: const TextStyle(color: C.muted, fontSize: 12.5)),
+                  style: TextStyle(color: C.muted, fontSize: 12.5)),
             ]),
           ),
           Icon(p.busy ? Icons.lock_outline_rounded : Icons.chevron_right_rounded, size: 26),
@@ -342,7 +343,7 @@ class _LanScreenState extends State<LanScreen> {
               child: Text('Topilgan xonalar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ),
             if (scanning)
-              const SizedBox(width: 18, height: 18,
+              SizedBox(width: 18, height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2, color: C.ink))
             else
               IconButton(
@@ -359,7 +360,7 @@ class _LanScreenState extends State<LanScreen> {
                 child: Text(
                   scanning ? 'Qidirilmoqda...' : 'Xona topilmadi. Hotspotga ulanganingizni tekshiring yoki IP ni qo‘lda kiriting.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: C.muted, fontSize: 13),
+                  style: TextStyle(color: C.muted, fontSize: 13),
                 ),
               ),
             )
@@ -373,7 +374,7 @@ class _LanScreenState extends State<LanScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('IP orqali ulanish', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Xona ochgan do‘stingizdagi IP manzilni kiriting',
+          Text('Xona ochgan do‘stingizdagi IP manzilni kiriting',
               style: TextStyle(color: C.muted, fontSize: 13)),
           const SizedBox(height: 10),
           Container(
@@ -381,7 +382,7 @@ class _LanScreenState extends State<LanScreen> {
             decoration: BoxDecoration(
               color: C.card2, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
             child: Row(children: [
-              const Icon(Icons.lan_outlined, color: C.muted),
+              Icon(Icons.lan_outlined, color: C.muted),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
@@ -389,7 +390,7 @@ class _LanScreenState extends State<LanScreen> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
                   style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: '192.168.43.1',
                     hintStyle: TextStyle(color: C.muted, fontWeight: FontWeight.w400),
                     border: InputBorder.none,

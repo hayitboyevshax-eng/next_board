@@ -1,15 +1,43 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
+import 'package:flutter/scheduler.dart';
 import '../game/engine.dart';
 import '../services/shop_service.dart';
 
 const _glyph = {'K': '\u265A', 'Q': '\u265B', 'R': '\u265C', 'B': '\u265D', 'N': '\u265E', 'P': '\u265F'};
 
-// Taxta ranglari
-const _chessLight = Color(0xFFE4E3CB);
-const _chessDark = Color(0xFF769656);
-const _checkLight = Color(0xFFE6D2AE);
-const _checkDark = Color(0xFFB58863);
+/// Taxta mavzusi: kataklar + shu taxtaga mos donalar rangi.
+/// Har yangi o'yinda tasodifiy tanlanadi (shaxmat ham, shashka ham).
+class BoardTheme {
+  final Color light, dark, white, black;
+  const BoardTheme(this.light, this.dark, this.white, this.black);
+}
+
+class BoardThemes {
+  static const all = <BoardTheme>[
+    // yashil (klassik)
+    BoardTheme(Color(0xFFE4E3CB), Color(0xFF769656), Color(0xFFF8F6EC), Color(0xFF1B1F16)),
+    // okean
+    BoardTheme(Color(0xFFDCE6F0), Color(0xFF5B7FA6), Color(0xFFF5FAFF), Color(0xFF14233A)),
+    // yong'oq
+    BoardTheme(Color(0xFFE8D5B5), Color(0xFF8B5E3C), Color(0xFFFFF3DC), Color(0xFF2A170B)),
+    // binafsha
+    BoardTheme(Color(0xFFE6DEF0), Color(0xFF7B67A8), Color(0xFFFBF8FF), Color(0xFF241A3D)),
+    // atirgul
+    BoardTheme(Color(0xFFF0DDE0), Color(0xFFB5707E), Color(0xFFFFF6F7), Color(0xFF3A1620)),
+    // kulrang-tun
+    BoardTheme(Color(0xFF9097A3), Color(0xFF3A4150), Color(0xFFF2F4F8), Color(0xFF0E1117)),
+    // zumrad-dengiz
+    BoardTheme(Color(0xFFDDEBE5), Color(0xFF4F8A83), Color(0xFFF4FFFB), Color(0xFF0F2A27)),
+    // bordo
+    BoardTheme(Color(0xFFEBD9C8), Color(0xFFA0524A), Color(0xFFFFF4EA), Color(0xFF2D0F0E)),
+  ];
+  static final _rnd = math.Random();
+  static BoardTheme random() => all[_rnd.nextInt(all.length)];
+}
+
 const _hiLast = Color(0x88F6F669);
 const _hiSel = Color(0xAAF6F669);
 
@@ -55,23 +83,51 @@ class BoardView extends StatefulWidget {
   State<BoardView> createState() => _BoardViewState();
 }
 
-class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMixin {
+class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
+  // _ctl faqat 0..1 qiymat saqlaydi; vaqtni pastdagi _ticker boshqaradi (kadr tashlab ketilganda ham sakramaslik uchun)
   late final AnimationController _ctl =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration _lastTick = Duration.zero;
+  double _elapsedMs = 0;
+  double _totalMs = 520;
+  bool _warm = false; // o'yin boshida shader/glif keshini isitish (birinchi yurish "uchib ketmasligi" uchun)
+  Timer? _warmTimer;
   late List<String?> _prev = List.of(widget.engine.board);
   late int _plies = widget.engine.plies;
   _Anim? _anim;
+  final BoardTheme theme = BoardThemes.random(); // bu o'yin uchun tasodifiy taxta
 
   @override
   void initState() {
     super.initState();
-    _ctl.addStatusListener((st) {
-      if (st == AnimationStatus.completed && mounted) setState(() => _anim = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _warm = true);
+      _warmTimer = Timer(const Duration(milliseconds: 450), () {
+        if (mounted) setState(() => _warm = false);
+      });
     });
+  }
+
+  void _onTick(Duration d) {
+    // Bitta kadrda eng ko'pi bilan ~2 kadr vaqti qo'shiladi: birinchi og'ir kadrdan keyin
+    // animatsiya oxiriga sakrab ketmaydi, to'liq davomiyligi bilan ko'rinadi.
+    final dt = (d - _lastTick).inMicroseconds / 1000.0;
+    _lastTick = d;
+    _elapsedMs += dt.clamp(0.0, 34.0);
+    final v = (_elapsedMs / _totalMs).clamp(0.0, 1.0);
+    _ctl.value = v;
+    if (v >= 1.0) {
+      _ticker.stop();
+      if (mounted) setState(() => _anim = null);
+    }
   }
 
   @override
   void dispose() {
+    _warmTimer?.cancel();
+    _ticker.dispose();
     _ctl.dispose();
     super.dispose();
   }
@@ -97,7 +153,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
   }
 
   void _snap() {
-    _ctl.stop();
+    if (_ticker.isActive) _ticker.stop();
     _anim = null;
     _plies = widget.engine.plies;
     _prev = List.of(widget.engine.board);
@@ -122,7 +178,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     slides.add(_Slide(path, piece));
 
     if (chess) {
-      if (b[m.to] != null) ghosts.add(_Ghost(m.to, b[m.to]!, .55, 1.0));
+      if (b[m.to] != null) ghosts.add(_Ghost(m.to, b[m.to]!, .6, 1.0));
       if (m.ep) {
         final s = (m.from ~/ 8) * 8 + (m.to % 8);
         if (b[s] != null) ghosts.add(_Ghost(s, b[s]!, .5, 1.0));
@@ -153,10 +209,14 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     for (int i = 0; i < path.length - 1; i++) {
       dist += _cheb(path[i], path[i + 1]);
     }
-    final ms = (170 + 35 * dist).clamp(240, 950).toInt();
+    final ms = (380 + 70 * dist).clamp(520, 1500).toInt();
     _anim = _Anim(slides, ghosts, hidden);
-    _ctl.duration = Duration(milliseconds: ms);
-    _ctl.forward(from: 0);
+    _totalMs = ms.toDouble();
+    _elapsedMs = 0;
+    _lastTick = Duration.zero;
+    _ctl.value = 0;
+    if (_ticker.isActive) _ticker.stop();
+    _ticker.start();
   }
 
   // Shashkada ko'p sakrash: oraliq qo'nish kataklarini tiklash (to'g'ri chiziq o'rniga zig-zag)
@@ -209,15 +269,24 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
   // Harakatlanayotgan donalar va yeyilayotgan donalar (har kadrda qayta chiziladi)
   List<Widget> _moving(double cell) {
     final a = _anim;
-    if (a == null) return const [];
+    if (a == null) {
+      if (!_warm) return const [];
+      // Deyarli ko'rinmas "isitish" donalari: soya/glif/opacity qatlamlari oldindan kompilyatsiya bo'ladi
+      final kinds = <String>{for (final p in widget.engine.board) if (p != null) p};
+      return [
+        for (final p in kinds)
+          _at(const Offset(0, 0), cell, _piece(p, cell), scale: 1.08, opacity: 0.02),
+      ];
+    }
     final raw = _ctl.value;
-    final eased = Curves.easeInOutCubic.transform(raw);
+    final eased = Curves.easeInOutSine.transform(raw);
     final out = <Widget>[];
     for (final g in a.ghosts) {
       final k = ((raw - g.start) / (g.end - g.start)).clamp(0.0, 1.0);
       if (k >= 1.0) continue;
+      final fade = Curves.easeIn.transform(k);
       out.add(_at(_pos(g.sq, cell), cell, _piece(g.piece, cell),
-          scale: 1.0 - .3 * k, opacity: 1.0 - k));
+          scale: 1.0 - .35 * fade, opacity: 1.0 - fade));
     }
     for (final s in a.slides) {
       final n = s.path.length - 1;
@@ -262,9 +331,8 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     final flip = widget.flip;
     final selected = widget.selected;
     final targets = widget.targets;
-    final chess = game == 'chess';
-    final light = chess ? _chessLight : _checkLight;
-    final dark = chess ? _chessDark : _checkDark;
+    final light = theme.light;
+    final dark = theme.dark;
     final check = engine.inCheck ? engine.board.indexOf(engine.whiteToMove ? 'wK' : 'bK') : -1;
     final last = engine.last;
     return Container(
@@ -368,8 +436,9 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
 
   /// Tanlangan donalar uslubi bo'yicha dona rangi.
   Color _pcol(bool white) {
+    // Do'kondan donalar uslubi tanlangan bo'lsa — o'sha, aks holda taxtaga mos rang
     final s = ShopService.active('pieces');
-    return white ? (s.c1 ?? Colors.white) : (s.c2 ?? const Color(0xFF111111));
+    return white ? (s.c1 ?? theme.white) : (s.c2 ?? theme.black);
   }
 
   Widget _chessPiece(String p, double cell) {
@@ -400,8 +469,7 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
     final white = p.toLowerCase() == 'w';
     final king = p == p.toUpperCase();
     final d = cell * .8;
-    final ps = ShopService.active('pieces');
-    final sk = white ? ps.c1 : ps.c2;
+    final sk = _pcol(white);
     return Container(
       width: d,
       height: d,
@@ -409,18 +477,12 @@ class _BoardViewState extends State<BoardView> with SingleTickerProviderStateMix
         shape: BoxShape.circle,
         gradient: RadialGradient(
           center: const Alignment(-.35, -.35),
-          colors: sk == null
-              ? (white
-                  ? const [Color(0xFFF1EFE9), Color(0xFFCFCDC6)]
-                  : const [Color(0xFF55555A), Color(0xFF101011)])
-              : (white
-                  ? [Color.lerp(sk, Colors.white, .35)!, Color.lerp(sk, Colors.black, .15)!]
-                  : [Color.lerp(sk, Colors.white, .25)!, Color.lerp(sk, Colors.black, .35)!]),
+          colors: white
+              ? [Color.lerp(sk, Colors.white, .35)!, Color.lerp(sk, Colors.black, .18)!]
+              : [Color.lerp(sk, Colors.white, .28)!, Color.lerp(sk, Colors.black, .35)!],
         ),
         border: Border.all(
-            color: sk != null
-                ? Color.lerp(sk, Colors.black, .45)!
-                : (white ? const Color(0xFF8C8C8C) : Colors.black),
+            color: white ? Color.lerp(sk, Colors.black, .5)! : Color.lerp(sk, Colors.white, .4)!,
             width: 2),
         boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 3))],
       ),

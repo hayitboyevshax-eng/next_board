@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter/services.dart';
 import '../services/room_service.dart';
 import '../theme.dart';
@@ -45,11 +46,11 @@ class _WaitingScreenState extends State<WaitingScreen> {
         child: Column(children: [
           const TopBar('Raqib kutilmoqda'),
           const Spacer(),
-          const SizedBox(width: 56, height: 56,
+          SizedBox(width: 56, height: 56,
               child: CircularProgressIndicator(strokeWidth: 3, color: C.ink)),
           const SizedBox(height: 28),
           Text(widget.quick ? 'Raqib qidirilmoqda...' : 'Xona kodi',
-              style: const TextStyle(color: C.muted, fontSize: 15)),
+              style: TextStyle(color: C.muted, fontSize: 15)),
           if (!widget.quick) ...[
             const SizedBox(height: 10),
             GestureDetector(
@@ -65,12 +66,12 @@ class _WaitingScreenState extends State<WaitingScreen> {
                   Text(widget.code,
                       style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: 8)),
                   const SizedBox(width: 12),
-                  const Icon(Icons.copy_rounded, color: C.muted),
+                  Icon(Icons.copy_rounded, color: C.muted),
                 ]),
               ),
             ),
             const SizedBox(height: 12),
-            const Text('Kodni do\u2018stingizga yuboring', style: TextStyle(color: C.muted)),
+            Text('Kodni do\u2018stingizga yuboring', style: TextStyle(color: C.muted)),
           ],
           const Spacer(),
           Padding(

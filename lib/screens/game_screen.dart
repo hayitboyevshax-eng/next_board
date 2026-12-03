@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter/services.dart';
 import '../game/engine.dart';
 import '../game/games.dart';
@@ -10,11 +11,13 @@ import '../services/auth_service.dart';
 import '../services/lan_service.dart';
 import '../services/room_service.dart';
 import '../services/sfx.dart';
+import '../services/shop_service.dart';
 import '../services/user_service.dart';
 import '../theme.dart';
 import '../widgets/board_view.dart';
 import '../widgets/place_board_view.dart';
 import '../widgets/common.dart';
+import 'player_profile_screen.dart';
 import 'result_screen.dart';
 
 List<int>? _aiEntry(List<dynamic> a) {
@@ -62,10 +65,18 @@ class _GameScreenState extends State<GameScreen> {
   int myRating = 1200;
   String oppName = 'Raqib';
   int oppRating = 1200;
+  String? oppUid; // online: raqib uid'si
+  Map<String, dynamic>? oppUser, meUser; // ID / username / ramka uchun
 
   /// Yurish ovozi (yurishdan OLDIN chaqiriladi — urish aniqlanishi uchun)
   bool _isCapture(Move m) => m.caps.isNotEmpty || m.ep || engine.board[m.to] != null;
-  void _sfxFor(Move m) => _isCapture(m) ? Sfx.capture() : Sfx.move();
+  void _sfxFor(Move m) {
+    // Ovoz dona katakka qo'nayotgan paytda eshitilsin (animatsiya sekinlashgani uchun)
+    final dr = ((m.from ~/ 8) - (m.to ~/ 8)).abs(), dc = ((m.from % 8) - (m.to % 8)).abs();
+    final dist = dr > dc ? dr : dc;
+    final delay = ((380 + 70 * dist) * .75).round();
+    _isCapture(m) ? Sfx.capture(delayMs: delay) : Sfx.move(delayMs: delay);
+  }
 
   GameInfo get ginfo => gameInfo(widget.game);
   bool get online => widget.mode == 'online';
@@ -117,6 +128,7 @@ class _GameScreenState extends State<GameScreen> {
     final data = d;
     if (data != null && mounted) {
       setState(() {
+        meUser = data;
         myName = data['name'] ?? 'Siz';
         myRating = data[UserService.ratingKey(widget.game)] ?? 1200;
       });
@@ -162,6 +174,13 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   // ---------- online ----------
+  Future<void> _loadOpp(String ouid) async {
+    try {
+      final u = (await UserService.ref(ouid).get()).data();
+      if (u != null && mounted) setState(() => oppUser = u);
+    } catch (_) {}
+  }
+
   void _onRoom(DocumentSnapshot<Map<String, dynamic>> s) {
     final d = s.data();
     if (d == null || !mounted) return;
@@ -171,6 +190,11 @@ class _GameScreenState extends State<GameScreen> {
     oppName = d['${theirs}Name'] ?? 'Raqib';
     oppRating = d['${theirs}Rating'] ?? 1200;
     myName = d['${mine}Name'] ?? myName;
+    final ouid = d['${theirs}Uid'] as String?;
+    if (ouid != null && ouid != oppUid) {
+      oppUid = ouid;
+      _loadOpp(ouid);
+    }
     final moves = List<String>.from(d['moves'] ?? []);
     bool? lastCap;
     for (int i = engine.plies; i < moves.length; i++) {
@@ -181,7 +205,7 @@ class _GameScreenState extends State<GameScreen> {
       engine.apply(m);
       sel = null; targets = [];
     }
-    if (lastCap != null) { lastCap ? Sfx.capture() : Sfx.move(); }
+    if (lastCap != null) { lastCap ? Sfx.capture(delayMs: 450) : Sfx.move(delayMs: 450); }
     _postMove();
     setState(() {});
     if (engine.outcome != null) {
@@ -325,7 +349,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _aiTurn() async {
     setState(() => thinking = true);
-    await Future.delayed(const Duration(milliseconds: 120));
+    final minWait = Future.delayed(const Duration(milliseconds: 600)); // oldingi yurish animatsiyasi tugasin
     List<int>? mv;
     try {
       mv = await compute(_aiEntry, [engine.clone(), widget.level]);
@@ -333,6 +357,7 @@ class _GameScreenState extends State<GameScreen> {
       final m = engine.clone().aiMove(widget.level);
       mv = m == null ? null : [m.from, m.to];
     }
+    await minWait; // hisoblash va kutish parallel: ortiqcha kechikish yo'q
     if (!mounted) return;
     final pick = mv;
     if (pick != null) {
@@ -523,7 +548,8 @@ class _GameScreenState extends State<GameScreen> {
     return '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
   }
 
-  Widget _bar(String name, int? rating, int ms, bool white, bool active) {
+  Widget _bar(String name, int? rating, int ms, bool white, bool active,
+      {Map<String, dynamic>? user, String? uid}) {
     final low = active && ms <= 30000;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -531,22 +557,30 @@ class _GameScreenState extends State<GameScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: active
-              ? const [Color(0xFF26262B), Color(0xFF17171A)]
-              : const [Color(0xFF17171A), Color(0xFF121214)],
+              ? [C.top, C.card]
+              : [C.card, C.deep],
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: active ? Colors.white54 : C.line, width: active ? 1.4 : 1),
+        border: Border.all(color: active ? C.muted : C.line, width: active ? 1.4 : 1),
         boxShadow: active
-            ? const [BoxShadow(color: Color(0x33FFFFFF), blurRadius: 14)]
+            ? [BoxShadow(color: C.ink.withOpacity(.18), blurRadius: 14)]
             : null,
       ),
       child: Row(children: [
-        Avatar(name, size: 42),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: uid == null ? null : () => openPlayer(context, uid),
+            child: Row(children: [
+        Avatar(name, size: 42, frame: user?['frame']),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: ShopService.of('name', user?['nameColor'])?.c1 ?? C.ink)),
             const SizedBox(height: 2),
             Row(children: [
               Container(
@@ -554,14 +588,22 @@ class _GameScreenState extends State<GameScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: white ? ginfo.firstColor : ginfo.secondColor,
-                  border: Border.all(color: white ? Colors.black54 : Colors.white70, width: 1.2),
+                  border: Border.all(color: white ? Colors.black54 : C.soft, width: 1.2),
                 ),
               ),
               const SizedBox(width: 6),
               Text(rating == null ? (white ? ginfo.firstName : ginfo.secondName) : '$rating',
-                  style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
+            if (user != null)
+              Text('@${user['username'] ?? ''} \u00B7 ID #${user['pid'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: C.muted, fontSize: 11)),
           ]),
+        ),
+            ]),
+          ),
         ),
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -573,7 +615,7 @@ class _GameScreenState extends State<GameScreen> {
           child: Text(_fmt(ms),
               style: TextStyle(
                 fontSize: 21, fontWeight: FontWeight.w800,
-                color: low ? C.ink : (active ? Colors.black : Colors.white70),
+                color: low ? C.ink : (active ? C.onInk : C.soft),
                 fontFeatures: const [FontFeature.tabularFigures()],
               )),
         ),
@@ -600,14 +642,15 @@ class _GameScreenState extends State<GameScreen> {
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Column(children: [
               _bar(topName, topRating, topWhite ? wMs : bMs, topWhite,
-                  !ended && engine.whiteToMove == topWhite),
+                  !ended && engine.whiteToMove == topWhite,
+                  user: online ? oppUser : null, uid: online ? oppUid : null),
               SizedBox(
                 height: 30,
                 child: Center(
                   child: AnimatedOpacity(
                     opacity: (widget.mode != 'local' && canInteract) ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.bolt_rounded, size: 18, color: C.green),
                       SizedBox(width: 4),
                       Text('Yurish sizniki!',
@@ -634,7 +677,7 @@ class _GameScreenState extends State<GameScreen> {
                           engine: engine, game: widget.game, flip: flip,
                           selected: sel, targets: targets, onTap: _tap),
                       if (thinking)
-                        const Positioned(
+                        Positioned(
                           right: 8, top: 8,
                           child: SizedBox(width: 16, height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2, color: C.gold)),
@@ -649,12 +692,13 @@ class _GameScreenState extends State<GameScreen> {
               ),
               const SizedBox(height: 10),
               _bar(botName, botRating, topWhite ? bMs : wMs, !topWhite,
-                  !ended && engine.whiteToMove == !topWhite),
+                  !ended && engine.whiteToMove == !topWhite,
+                  user: online ? meUser : null, uid: online ? uid : null),
               const SizedBox(height: 12),
               Row(children: [
                 _action(Icons.chat_bubble_outline_rounded, 'Chat', _chat),
                 const SizedBox(width: 10),
-                _action(Icons.flag_outlined, 'Taslim bo\u2018lish', _resign, color: const Color(0xFFFF7B7B)),
+                _action(Icons.flag_outlined, 'Taslim bo\u2018lish', _resign, color: C.red),
                 const SizedBox(width: 10),
                 _action(Icons.more_vert_rounded, 'Yana', _more),
               ]),
@@ -681,7 +725,7 @@ class _GameScreenState extends State<GameScreen> {
               child: Column(children: [
                 Icon(ic, size: 22, color: color ?? C.ink),
                 const SizedBox(height: 3),
-                Text(t, style: TextStyle(fontSize: 12, color: color ?? Colors.white70)),
+                Text(t, style: TextStyle(fontSize: 12, color: color ?? C.soft)),
               ]),
             ),
           ),
@@ -729,14 +773,14 @@ class _LanChatSheetState extends State<_LanChatSheet> {
         child: Column(children: [
           const SizedBox(height: 12),
           const Text('Chat', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const Divider(color: C.line),
+          Divider(color: C.line),
           Expanded(
             child: ValueListenableBuilder<int>(
               valueListenable: widget.tick,
               builder: (c, _, __) {
                 final list = widget.msgs;
                 if (list.isEmpty) {
-                  return const Center(child: Text('Xabarlar yo\u2018q', style: TextStyle(color: C.muted)));
+                  return Center(child: Text('Xabarlar yo\u2018q', style: TextStyle(color: C.muted)));
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.all(12),
@@ -752,7 +796,7 @@ class _LanChatSheetState extends State<_LanChatSheet> {
                           color: d.mine ? C.ink : C.card2,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Text(d.text, style: TextStyle(color: d.mine ? Colors.black : C.ink)),
+                        child: Text(d.text, style: TextStyle(color: d.mine ? C.onInk : C.ink)),
                       ),
                     );
                   },
@@ -768,7 +812,7 @@ class _LanChatSheetState extends State<_LanChatSheet> {
                   controller: ctrl,
                   onSubmitted: (_) => _send(),
                   decoration: InputDecoration(
-                    hintText: 'Xabar yozing...',
+                    hintText: tr('Xabar yozing...'),
                     filled: true, fillColor: C.card2,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
@@ -810,14 +854,14 @@ class _ChatSheetState extends State<_ChatSheet> {
         child: Column(children: [
           const SizedBox(height: 12),
           const Text('Chat', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const Divider(color: C.line),
+          Divider(color: C.line),
           Expanded(
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: RoomService.chat(widget.code),
               builder: (c, s) {
                 final docs = s.data?.docs ?? [];
                 if (docs.isEmpty) {
-                  return const Center(child: Text('Xabarlar yo\u2018q', style: TextStyle(color: C.muted)));
+                  return Center(child: Text('Xabarlar yo\u2018q', style: TextStyle(color: C.muted)));
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.all(12),
@@ -835,7 +879,7 @@ class _ChatSheetState extends State<_ChatSheet> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(d['text'] ?? '',
-                            style: TextStyle(color: mine ? Colors.black : C.ink)),
+                            style: TextStyle(color: mine ? C.onInk : C.ink)),
                       ),
                     );
                   },
@@ -851,7 +895,7 @@ class _ChatSheetState extends State<_ChatSheet> {
                   controller: ctrl,
                   onSubmitted: (_) => _send(),
                   decoration: InputDecoration(
-                    hintText: 'Xabar yozing...',
+                    hintText: tr('Xabar yozing...'),
                     filled: true, fillColor: C.card2,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),

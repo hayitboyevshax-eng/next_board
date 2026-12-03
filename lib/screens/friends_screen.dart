@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import '../services/friends_service.dart';
@@ -6,6 +7,7 @@ import '../services/user_service.dart';
 import '../services/shop_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'player_profile_screen.dart';
 import 'challenge_flow.dart';
 import 'friend_chat_screen.dart';
 
@@ -91,7 +93,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(10)),
               child: Text('$count',
-                  style: const TextStyle(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w800)),
+                  style: TextStyle(color: C.onInk, fontSize: 12, fontWeight: FontWeight.w800)),
             ),
           ],
         ]),
@@ -114,18 +116,18 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   toast(context, 'Username nusxalandi');
                 },
           child: Row(children: [
-            const Icon(Icons.alternate_email_rounded, color: C.gold),
+            Icon(Icons.alternate_email_rounded, color: C.gold),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Sizning username', style: TextStyle(color: C.muted, fontSize: 12)),
+                Text('Sizning username', style: TextStyle(color: C.muted, fontSize: 12)),
                 Text(un.isEmpty ? '...' : '@$un',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ]),
             ),
-            Text('ID: #${d['pid'] ?? ''}', style: const TextStyle(color: C.muted, fontSize: 12)),
+            Text('ID: #${d['pid'] ?? ''}', style: TextStyle(color: C.muted, fontSize: 12)),
             const SizedBox(width: 8),
-            const Icon(Icons.copy_rounded, size: 18, color: C.muted),
+            Icon(Icons.copy_rounded, size: 18, color: C.muted),
           ]),
         );
       },
@@ -135,7 +137,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Widget _searchBox() => AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         child: Row(children: [
-          const Icon(Icons.search_rounded, color: C.muted),
+          Icon(Icons.search_rounded, color: C.muted),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -143,15 +145,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _search(),
               autocorrect: false,
-              decoration: const InputDecoration(
-                hintText: 'Username yoki ID bo\u2018yicha qidirish',
+              decoration: InputDecoration(
+                hintText: tr('Username yoki ID bo\u2018yicha qidirish'),
                 hintStyle: TextStyle(color: C.muted),
                 border: InputBorder.none,
               ),
             ),
           ),
           busy
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20, height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2, color: C.ink))
               : IconButton(onPressed: _search, icon: const Icon(Icons.arrow_forward_rounded)),
@@ -164,13 +166,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (note == null) return const SizedBox();
       return Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Center(child: Text(note!, style: const TextStyle(color: C.muted))),
+        child: Center(child: Text(note!, style: TextStyle(color: C.muted))),
       );
     }
     final name = (f['name'] ?? 'Player') as String;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: AppCard(
+        onTap: () => openPlayer(context, f['uid'] as String?),
         child: Row(children: [
           Avatar(name, photo: f['photo'] as String?, size: 48, frame: f['frame']),
           const SizedBox(width: 12),
@@ -178,7 +181,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text('@${f['username'] ?? ''}', style: const TextStyle(color: C.muted, fontSize: 13)),
+              Text('@${f['username'] ?? ''} \u00B7 ID #${f['pid'] ?? ''}',
+                  style: TextStyle(color: C.muted, fontSize: 13)),
             ]),
           ),
           _pill('Qo\u2018shish', Icons.person_add_alt_1_rounded, () => _add(f)),
@@ -196,11 +200,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ic, size: 17, color: filled ? Colors.black : C.ink),
+              Icon(ic, size: 17, color: filled ? C.onInk : C.ink),
               const SizedBox(width: 5),
               Text(t,
                   style: TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700, color: filled ? Colors.black : C.ink)),
+                      fontSize: 13, fontWeight: FontWeight.w700, color: filled ? C.onInk : C.ink)),
             ]),
           ),
         ),
@@ -225,16 +229,16 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${r['name'] ?? 'Player'}', maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('@${r['username'] ?? ''}', style: const TextStyle(color: C.muted, fontSize: 12)),
+                        Text('@${r['username'] ?? ''}', style: TextStyle(color: C.muted, fontSize: 12)),
                       ]),
                     ),
                     IconButton(
                       onPressed: () => FriendsService.decline(r['uid'] as String),
-                      icon: const Icon(Icons.close_rounded, color: C.red),
+                      icon: Icon(Icons.close_rounded, color: C.red),
                     ),
                     IconButton.filled(
                       onPressed: () => FriendsService.accept(r['uid'] as String),
-                      style: IconButton.styleFrom(backgroundColor: C.green, foregroundColor: Colors.black),
+                      style: IconButton.styleFrom(backgroundColor: C.green, foregroundColor: C.onInk),
                       icon: const Icon(Icons.check_rounded),
                     ),
                   ]),
@@ -262,22 +266,26 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 behavior: HitTestBehavior.opaque,
                 onLongPress: () => _confirmRemove(fid, name),
                 child: Row(children: [
-                  Avatar(name, photo: d['photo'] as String?, size: 46, frame: d['frame']),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openPlayer(context, fid),
+                    child: Avatar(name, photo: d['photo'] as String?, size: 46, frame: d['frame']),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       Row(children: [
-                        const Icon(Icons.emoji_events_rounded, size: 13, color: C.gold),
+                        Icon(Icons.emoji_events_rounded, size: 13, color: C.gold),
                         const SizedBox(width: 3),
-                        Text('${d['rating'] ?? 1200}', style: const TextStyle(color: C.gold, fontSize: 12)),
+                        Text('${d[UserService.totalKey()] ?? 1200}', style: TextStyle(color: C.gold, fontSize: 12)),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text('@${d['username'] ?? ''}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: C.muted, fontSize: 12)),
+                              style: TextStyle(color: C.muted, fontSize: 12)),
                         ),
                       ]),
                     ]),
@@ -305,7 +313,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _header('Do\u2018stlarim', count: ids.length),
             if (ids.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Center(
                   child: Text('Hozircha do\u2018stlar yo\u2018q.\nYuqoridan username orqali qidirib qo\u2018shing.',
@@ -314,7 +322,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               ),
             for (final id in ids) _friendTile(id),
             if (ids.isNotEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Center(
                   child: Text('O\u2018chirish uchun do\u2018stni uzoq bosing',

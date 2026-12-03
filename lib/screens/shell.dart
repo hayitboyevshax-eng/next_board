@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../theme.dart';
 import '../services/auth_service.dart';
 import '../services/friends_service.dart';
@@ -10,6 +11,7 @@ import 'friends_screen.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
 import 'profile_screen.dart';
+import 'shop_screen.dart';
 
 class Shell extends StatefulWidget {
   const Shell();
@@ -20,6 +22,8 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int idx = 0;
   StreamSubscription? _userSub;
+  Timer? _seasonTimer;
+  int _seasonSeen = UserService.season;
   void go(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => idx = i);
@@ -32,12 +36,56 @@ class _ShellState extends State<Shell> {
     final u = AuthService.user;
     if (u != null) {
       _userSub = UserService.watch(u.uid).listen(ShopService.sync, onError: (_) {});
+      _checkSeason();
+      _seasonTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (UserService.season != _seasonSeen) {
+          _seasonSeen = UserService.season;
+          _checkSeason();
+        }
+      });
     }
+  }
+
+  /// Yangi mavsum boshlangan bo'lsa maydonlarni 1200 ga qaytaradi va mukofotni beradi
+  Future<void> _checkSeason() async {
+    final u = AuthService.user;
+    if (u == null) return;
+    try {
+      final r = await UserService.ensureSeason(u.uid);
+      if (r != null && mounted) _showSeason(r);
+    } catch (_) {}
+  }
+
+  void _showSeason(SeasonResult r) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('${r.season + 1}-mavsum yakunlandi'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Siz ${r.rank}-o\u2018rinni egalladingiz (reyting ${r.rating}).'),
+          if (r.coins > 0) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Icon(Icons.monetization_on_rounded, color: C.gold),
+              const SizedBox(width: 6),
+              Text('Mukofot: +${r.coins} tanga', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+          ],
+          const SizedBox(height: 12),
+          Text('Yangi mavsum boshlandi \u2014 reyting 1200 ga qaytdi.',
+              style: TextStyle(color: C.muted, fontSize: 13)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Zo\u2018r!'))],
+      ),
+    );
   }
 
   @override
   void dispose() {
     _userSub?.cancel();
+    _seasonTimer?.cancel();
     Notifier.instance.stop();
     super.dispose();
   }
@@ -52,9 +100,10 @@ class _ShellState extends State<Shell> {
           HomeScreen(onTab: go),
           LeaderboardScreen(onBack: () => go(0)),
           const FriendsScreen(),
+          const ShopScreen(),
           ProfileScreen(),
         ]),
-        bottomNavigationBar: idx == 0 ? null : _Nav(idx: idx, onTap: go),
+        bottomNavigationBar: _Nav(idx: idx, onTap: go),
       ),
     );
   }
@@ -68,13 +117,13 @@ class _Nav extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget item(int i, IconData ic, String t, {int badge = 0}) {
       final on = idx == i;
-      final icon = Icon(ic, size: 22, color: on ? Colors.black : C.muted);
+      final icon = Icon(ic, size: 22, color: on ? C.onInk : C.muted);
       return Expanded(
         child: InkWell(
           onTap: () => onTap(i),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 color: on ? C.ink : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
@@ -88,7 +137,7 @@ class _Nav extends StatelessWidget {
       );
     }
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: C.card,
         border: Border(top: BorderSide(color: C.line)),
       ),
@@ -102,7 +151,8 @@ class _Nav extends StatelessWidget {
               item(0, Icons.home_rounded, 'Bosh'),
               item(1, Icons.emoji_events_rounded, 'Reyting'),
               item(2, Icons.group_rounded, 'Do\u2018stlar', badge: snap.data ?? 0),
-              item(3, Icons.person_rounded, 'Profil'),
+              item(3, Icons.storefront_rounded, 'Do\u2018kon'),
+              item(4, Icons.person_rounded, 'Profil'),
             ]),
           ),
         ),

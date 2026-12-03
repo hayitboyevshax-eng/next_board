@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../services/shop_service.dart';
 import '../theme.dart';
 
@@ -51,17 +52,17 @@ class WhiteButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: loading ? null : onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFFEDEDED),
-          foregroundColor: Colors.black,
-          disabledBackgroundColor: const Color(0xFF9A9A9A),
+          backgroundColor: C.ink,
+          foregroundColor: C.onInk,
+          disabledBackgroundColor: C.muted,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 22, height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black))
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: C.onInk))
             : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (icon != null) ...[icon!, const SizedBox(width: 10)],
                 Text(label),
@@ -88,7 +89,7 @@ class DarkButton extends StatelessWidget {
           backgroundColor: C.card2,
           foregroundColor: C.ink,
           elevation: 0,
-          side: const BorderSide(color: C.line),
+          side: BorderSide(color: C.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
@@ -144,9 +145,9 @@ class Avatar extends StatelessWidget {
       height: s,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: border ? Border.all(color: Colors.white24, width: 1.5) : null,
-        gradient: const LinearGradient(
-          colors: [Color(0xFF3A3A40), Color(0xFF17171A)],
+        border: border ? Border.all(color: C.muted.withOpacity(.5), width: 1.5) : null,
+        gradient: LinearGradient(
+          colors: [C.top, C.card2],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -177,7 +178,7 @@ class Avatar extends StatelessWidget {
       ),
       child: Container(
         padding: EdgeInsets.all(ring * .6),
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: C.bg),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: C.bg),
         child: _base(size - ring * 3.2, border: false),
       ),
     );
@@ -186,11 +187,11 @@ class Avatar extends StatelessWidget {
 
 class Crown extends StatelessWidget {
   final double size;
-  final Color color;
-  const Crown({this.size = 48, this.color = C.ink});
+  final Color? color;
+  const Crown({this.size = 48, this.color});
   @override
   Widget build(BuildContext context) =>
-      Icon(Icons.workspace_premium_rounded, size: size, color: color);
+      Icon(Icons.workspace_premium_rounded, size: size, color: color ?? C.ink);
 }
 
 /// Vaqt tanlash: 0 = vaqtsiz, qolganlari millisekundda.
@@ -222,7 +223,7 @@ class TimeChips extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: value == kTimeOptions[i] ? Colors.black : C.ink)),
+                      color: value == kTimeOptions[i] ? C.onInk : C.ink)),
             ),
           ),
         ),

@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/friends_service.dart';
@@ -106,9 +107,9 @@ class _VsInviteScreenState extends State<VsInviteScreen> {
       },
       child: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: RadialGradient(
-              colors: [Color(0xFF26262B), C.bg],
+              colors: [C.top, C.bg],
               center: Alignment(0, 0),
               radius: 1.2,
             ),
@@ -116,11 +117,11 @@ class _VsInviteScreenState extends State<VsInviteScreen> {
           child: SafeArea(
             child: Column(children: [
               const SizedBox(height: 14),
-              const Text('DO\u2018STINGIZ CHAQIRYAPTI',
+              Text('DO\u2018STINGIZ CHAQIRYAPTI',
                   style: TextStyle(color: C.gold, fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 13)),
               const SizedBox(height: 4),
               Text('${gameName(game)}  \u2022  5 daqiqa',
-                  style: const TextStyle(color: C.muted, fontSize: 13)),
+                  style: TextStyle(color: C.muted, fontSize: 13)),
               const SizedBox(height: 8),
               Expanded(child: VsView(top: opp, bottom: mine)),
               Padding(
@@ -140,7 +141,7 @@ class _VsInviteScreenState extends State<VsInviteScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text('$left soniya', style: const TextStyle(color: C.muted, fontSize: 12)),
+                  Text('$left soniya', style: TextStyle(color: C.muted, fontSize: 12)),
                 ]),
               ),
               Padding(

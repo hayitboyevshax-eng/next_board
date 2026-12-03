@@ -1,11 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import '../services/shop_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'player_profile_screen.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   final VoidCallback onBack;
@@ -16,8 +18,26 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int tab = 0;
-  static final keys = ['rating', for (final g in kGames) '${g.id}Rating'];
+  List<String> get keys => [UserService.totalKey(), for (final g in kGames) UserService.ratingKey(g.id)];
   static final names = ['Umumiy', for (final g in kGames) g.name];
+
+  /// Joriy mavsum maydoni bo'yicha saralangan o'yinchilar + hali maydoni yo'q (1200 hisoblanadigan) o'yinchilar
+  List<Map<String, dynamic>> _merge(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> a,
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> b) {
+    final m = <String, Map<String, dynamic>>{};
+    for (final d in [...b, ...a]) {
+      m[d.id] = {...d.data(), 'uid': d.id};
+    }
+    final key = keys[tab];
+    int val(Map<String, dynamic> x) => ((x[key] ?? 1200) as num).toInt();
+    final l = m.values.toList()
+      ..sort((p, q) {
+        final c = val(q).compareTo(val(p));
+        return c != 0 ? c : '${p['name'] ?? ''}'.compareTo('${q['name'] ?? ''}');
+      });
+    return l.take(50).toList();
+  }
 
   Future<int?> _rank(int myRating) async {
     try {
@@ -38,7 +58,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return Icon(Icons.workspace_premium_rounded, color: cols[i], size: 28);
     }
     return Text('${i + 1}', textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 16, color: Colors.white70, fontWeight: FontWeight.w700));
+        style: TextStyle(fontSize: 16, color: C.soft, fontWeight: FontWeight.w700));
   }
 
   @override
@@ -47,7 +67,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return SafeArea(
       child: Column(children: [
         TopBar('Reyting',
-            titleIcon: const Icon(Icons.emoji_events_rounded, color: C.gold),
+            titleIcon: Icon(Icons.emoji_events_rounded, color: C.gold),
             trailing: null),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -72,14 +92,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       child: Text(names[i],
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: tab == i ? Colors.black : Colors.white70)),
+                              color: tab == i ? C.onInk : C.soft)),
                     ),
                   ),
               ]),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+          child: Row(children: [
+            Icon(Icons.timer_outlined, size: 16, color: C.gold),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Mavsum tugashiga ${UserService.seasonLeftText()} \u00B7 keyin reyting 1200 ga qaytadi',
+                style: TextStyle(color: C.muted, fontSize: 12),
+              ),
+            ),
+          ]),
+        ),
         Expanded(
           child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
@@ -87,16 +119,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 .orderBy(keys[tab], descending: true)
                 .limit(50)
                 .snapshots(),
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return const Center(child: Text('Reytingni yuklab bo\u2018lmadi', style: TextStyle(color: C.muted)));
+            builder: (context, snap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('users').limit(100).snapshots(),
+              builder: (context, snapAll) {
+              if (snap.hasError && snapAll.hasError) {
+                return Center(child: Text('Reytingni yuklab bo\u2018lmadi', style: TextStyle(color: C.muted)));
               }
-              if (!snap.hasData) {
-                return const Center(child: CircularProgressIndicator(color: C.ink));
+              if (!snap.hasData && !snapAll.hasData) {
+                return Center(child: CircularProgressIndicator(color: C.ink));
               }
-              final docs = snap.data!.docs;
+              final docs = _merge(snap.data?.docs ?? const [], snapAll.data?.docs ?? const []);
               Map<String, dynamic>? mine;
-              for (final d in docs) { if (d.id == uid) mine = d.data(); }
+              for (final d in docs) { if (d['uid'] == uid) mine = d; }
               return Column(children: [
                 Expanded(
                   child: ListView.separated(
@@ -104,29 +138,40 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     itemCount: docs.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (c, i) {
-                      final d = docs[i].data();
-                      final me = docs[i].id == uid;
-                      return Container(
+                      final d = docs[i];
+                      final me = d['uid'] == uid;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => openPlayer(context, d['uid'] as String?),
+                        child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
                           color: me ? C.card2 : C.card,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: me ? Colors.white38 : C.line),
+                          border: Border.all(color: me ? C.muted : C.line),
                         ),
                         child: Row(children: [
                           SizedBox(width: 34, child: Center(child: _rankBadge(i))),
                           const SizedBox(width: 8),
                           Avatar(d['name'] ?? '?', photo: d['photo'], size: 40, frame: d['frame']),
                           const SizedBox(width: 12),
-                          Expanded(child: Text(d['name'] ?? '',
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 15,
-                                  color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink))),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(d['name'] ?? '',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                      color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink)),
+                              Text('@${d['username'] ?? ''} \u00B7 ID #${d['pid'] ?? ''}',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: C.muted, fontSize: 11.5)),
+                            ]),
+                          ),
                           Text('${d[keys[tab]] ?? 1200}',
                               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                         ]),
+                        ),
                       );
                     },
                   ),
@@ -144,7 +189,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         border: Border.all(color: C.line),
                       ),
                       child: Row(children: [
-                        const Icon(Icons.bar_chart_rounded, color: C.gold, size: 30),
+                        Icon(Icons.bar_chart_rounded, color: C.gold, size: 30),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
@@ -160,7 +205,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     ),
                   ),
               ]);
-            },
+              },
+            ),
           ),
         ),
       ]),

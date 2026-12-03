@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -14,8 +15,21 @@ class GameSelectScreen extends StatefulWidget {
 
 class _GameSelectScreenState extends State<GameSelectScreen> {
   int mode = 0; // 0 online, 1 offline, 2 hotspot (LAN)
+  String game = kGames.first.id; // tanlangan o'yin (kirish faqat "O'ynash" tugmasi bilan)
 
-  void _open(String game) {
+  static const _modes = [
+    ('Online', Icons.public_rounded, 'Boshqa o‘yinchilar bilan, reytingli o‘yin'),
+    ('Offline', Icons.smart_toy_outlined, 'Kompyuterga qarshi yoki ikki kishi bitta telefonda'),
+    ('Hotspot', Icons.wifi_tethering_rounded, 'Bitta hotspot orqali ikki telefon, internetsiz'),
+  ];
+
+  static const _tags = [
+    ['Reytingli', '5 daqiqa'],
+    ['3 daraja', '2 kishi'],
+    ['Internetsiz', 'Chat'],
+  ];
+
+  void _open() {
     Navigator.push(context, MaterialPageRoute(
         builder: (_) => mode == 0
             ? OnlineScreen(game: game)
@@ -31,145 +45,126 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
               center: const Alignment(-.3, -.3),
               colors: [Color.lerp(c, Colors.white, .3)!, Color.lerp(c, Colors.black, .2)!]),
           border: border == null ? null : Border.all(color: border, width: 2),
+          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 10, offset: Offset(0, 5))],
         ),
       );
 
-  Widget _art(String id) {
-    switch (id) {
-      case 'giveaway':
-        return Padding(
-          padding: const EdgeInsets.all(14),
-          child: Stack(children: [
-            Transform.translate(offset: const Offset(-34, 18), child: _dot(const Color(0xFF2A2A2E), 56, border: Colors.white24)),
-            Transform.translate(offset: const Offset(0, -2), child: _dot(Colors.white, 56)),
-          ]),
-        );
-      case 'reversi':
-        return Padding(
-          padding: const EdgeInsets.all(14),
-          child: Container(
-            width: 84,
-            height: 84,
-            color: const Color(0xFF2E7D4F),
-            child: GridView.count(
-              crossAxisCount: 2,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(6),
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
-              children: [
-                _dot(Colors.white, 30),
-                _dot(const Color(0xFF0B0B0C), 30),
-                _dot(const Color(0xFF0B0B0C), 30),
-                _dot(Colors.white, 30),
-              ],
+  Widget _art(String id, double size) {
+    if (id == 'chess') {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: FittedBox(
+          child: Text('♞︎', style: TextStyle(fontSize: 100, height: 1, color: C.ink, shadows: [
+            Shadow(color: Colors.black54, blurRadius: 12),
+          ])),
+        ),
+      );
+    }
+    final d = size * .62;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(children: [
+        Positioned(left: 0, bottom: 0, child: _dot(const Color(0xFF3A3A3F), d, border: Colors.white24)),
+        Positioned(right: 0, top: 0, child: _dot(C.ink, d)),
+      ]),
+    );
+  }
+
+  Widget _modeBar() => Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: C.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: C.line),
+        ),
+        child: Row(children: [
+          for (int i = 0; i < _modes.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => mode = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: mode == i ? C.ink : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(_modes[i].$2, size: 18, color: mode == i ? C.bg : C.muted),
+                    const SizedBox(width: 6),
+                    Text(_modes[i].$1,
+                        style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: mode == i ? C.bg : C.muted)),
+                  ]),
+                ),
+              ),
             ),
+        ]),
+      );
+
+  Widget _tag(String t) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: C.ink.withOpacity(.06),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: C.line),
+        ),
+        child: Text(t, style: TextStyle(fontSize: 11.5, color: C.ink, fontWeight: FontWeight.w600)),
+      );
+
+  Widget _gameCard(GameInfo g, double h) {
+    final on = game == g.id;
+    return GestureDetector(
+      onTap: () => setState(() => game = g.id),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: h,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: on ? C.ink : C.line, width: on ? 2 : 1),
+          gradient: LinearGradient(
+            colors: [C.card2, C.card],
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
           ),
-        );
-      case 'connect4':
-        return Padding(
-          padding: const EdgeInsets.all(14),
-          child: Container(
-            width: 84,
-            height: 84,
-            color: const Color(0xFF1E4FD8),
-            child: GridView.count(
-              crossAxisCount: 3,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(5),
-              mainAxisSpacing: 3,
-              crossAxisSpacing: 3,
-              children: [
-                _dot(const Color(0xFF0B2370), 22),
-                _dot(const Color(0xFFFFC53D), 22),
-                _dot(const Color(0xFF0B2370), 22),
-                _dot(const Color(0xFFEF4444), 22),
-                _dot(const Color(0xFFFFC53D), 22),
-                _dot(const Color(0xFF0B2370), 22),
-                _dot(const Color(0xFFFFC53D), 22),
-                _dot(const Color(0xFFEF4444), 22),
-                _dot(const Color(0xFFEF4444), 22),
-              ],
-            ),
-          ),
-        );
-      default: // gomoku
-        return Padding(
-          padding: const EdgeInsets.all(14),
-          child: Container(
-            width: 84,
-            height: 84,
-            color: const Color(0xFFD9B26F),
-            child: Stack(children: [
-              Positioned(left: 6, top: 6, child: _dot(const Color(0xFF0B0B0C), 22)),
-              Positioned(left: 26, top: 26, child: _dot(const Color(0xFF0B0B0C), 22)),
-              Positioned(left: 46, top: 46, child: _dot(const Color(0xFF0B0B0C), 22)),
-              Positioned(left: 46, top: 6, child: _dot(Colors.white, 22)),
-              Positioned(left: 6, top: 46, child: _dot(Colors.white, 22)),
+        ),
+        child: Stack(children: [
+          Positioned(right: 20, top: 18, child: _art(g.id, h * .46)),
+          Positioned(
+            left: 20,
+            bottom: 18,
+            right: 80,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(g.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(g.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: C.muted, fontSize: 13)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags[mode]) _tag(t)]),
             ]),
           ),
-        );
-    }
-  }
-
-  Widget _mini(String id) {
-    switch (id) {
-      case 'chess':
-        return const Center(
-            child: Text('\u265E\uFE0E', style: TextStyle(fontSize: 80, color: C.ink)));
-      case 'checkers':
-        return Stack(alignment: Alignment.center, children: [
-          Transform.translate(offset: const Offset(-16, 12), child: _dot(const Color(0xFF3A3A3F), 52, border: Colors.white24)),
-          Transform.translate(offset: const Offset(16, -10), child: _dot(Colors.white, 52)),
-        ]);
-      default:
-        return FittedBox(child: _art(id));
-    }
-  }
-
-  Widget _gameTile(GameInfo g) => GestureDetector(
-        onTap: () => _open(g.id),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: C.line),
-            gradient: const LinearGradient(
-                colors: [Color(0xFF26262A), Color(0xFF111113)],
-                begin: Alignment.topLeft, end: Alignment.bottomRight),
+          Positioned(
+            right: 16,
+            bottom: 16,
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: on ? C.ink : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(color: on ? C.ink : C.line, width: 1.5),
+              ),
+              child: on ? Icon(Icons.check_rounded, color: C.bg) : null,
+            ),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Align(alignment: Alignment.centerRight, child: SizedBox(width: 96, height: 96, child: _mini(g.id)))),
-            Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text(g.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: C.muted, fontSize: 13)),
-          ]),
-        ),
-      );
-
-  Widget _modeChip(int i, String t, String s, IconData ic) {
-    final on = mode == i;
-    final fg = on ? Colors.black : Colors.white;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => mode = i),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: on ? C.ink : C.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? C.ink : C.line),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(ic, size: 22, color: fg),
-            const SizedBox(height: 4),
-            Text(t, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: fg)),
-            Text(s, style: TextStyle(fontSize: 10.5, color: on ? Colors.black54 : C.muted)),
-          ]),
-        ),
+        ]),
       ),
     );
   }
@@ -181,24 +176,55 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const TopBar('O\u2018yin tanlang'),
+            const TopBar('O‘yin tanlang'),
             const SizedBox(height: 4),
-            Row(children: [
-              _modeChip(0, 'Online', 'Boshqalar bilan', Icons.public_rounded),
-              const SizedBox(width: 8),
-              _modeChip(1, 'Offline', 'Kompyuterga qarshi', Icons.smart_toy_outlined),
-              const SizedBox(width: 8),
-              _modeChip(2, 'Hotspot', 'Internetsiz', Icons.wifi_tethering_rounded),
-            ]),
+            _modeBar(),
+            const SizedBox(height: 12),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: Padding(
+                key: ValueKey(mode),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(children: [
+                  Icon(_modes[mode].$2, size: 16, color: C.gold),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(_modes[mode].$3,
+                        style: TextStyle(color: C.muted, fontSize: 13)),
+                  ),
+                ]),
+              ),
+            ),
             const SizedBox(height: 16),
             Expanded(
-              child: Column(children: [
-                for (int i = 0; i < kGames.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  Expanded(child: _gameTile(kGames[i])),
-                ],
-                const SizedBox(height: 12),
-              ]),
+              child: LayoutBuilder(builder: (context, c) {
+                final h = ((c.maxHeight - 14) / 2).clamp(150.0, 240.0);
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  children: [
+                    for (int i = 0; i < kGames.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      _gameCard(kGames[i], h),
+                    ],
+                  ],
+                );
+              }),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16, top: 4),
+              child: GestureDetector(
+                onTap: _open,
+                child: Container(
+                  height: 60,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: C.ink,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: Text('${gameName(game)} \u2014 O\u2018ynash',
+                      style: TextStyle(color: C.bg, fontSize: 18, fontWeight: FontWeight.w800)),
+                ),
+              ),
             ),
           ]),
         ),

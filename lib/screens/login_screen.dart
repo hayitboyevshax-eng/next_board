@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
@@ -49,19 +50,19 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   InputDecoration _dec(String hint, IconData icon, {Widget? suffix}) => InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: C.muted),
+        hintText: tr(hint),
+        hintStyle: TextStyle(color: C.muted),
         prefixIcon: Icon(icon, color: C.muted, size: 20),
         suffixIcon: suffix,
         filled: true,
         fillColor: C.card,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.line)),
+            borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: C.line)),
         enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: C.line)),
+            borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: C.line)),
         focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Colors.white54)),
+            borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: C.muted)),
       );
 
   @override
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text('NEXT BOARD',
                       style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                   const SizedBox(height: 4),
-                  const Text('Play \u2022 Think \u2022 Win', style: TextStyle(color: C.muted, fontSize: 16)),
+                  Text('Play \u2022 Think \u2022 Win', style: TextStyle(color: C.muted, fontSize: 16)),
                   const SizedBox(height: 32),
                   if (register) ...[
                     TextField(controller: name, textCapitalization: TextCapitalization.words,
@@ -116,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Text(error!, textAlign: TextAlign.center,
-                          style: const TextStyle(color: C.red, fontSize: 13)),
+                          style: TextStyle(color: C.red, fontSize: 13)),
                     ),
                   const SizedBox(height: 18),
                   WhiteButton(register ? 'Ro\u2018yxatdan o\u2018tish' : 'Kirish', _submit, loading: busy),
@@ -124,10 +125,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: busy ? null : () => setState(() { register = !register; error = null; }),
                     child: Text(
                       register ? 'Akkauntingiz bormi? Kirish' : 'Akkaunt yo\u2018qmi? Ro\u2018yxatdan o\u2018ting',
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: C.soft),
                     ),
                   ),
-                  Row(children: const [
+                  Row(children: [
                     Expanded(child: Divider(color: C.line)),
                     Padding(padding: EdgeInsets.symmetric(horizontal: 12),
                         child: Text('yoki', style: TextStyle(color: C.muted))),
@@ -137,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   WhiteButton('Google bilan kirish', busy ? null : () => _run(AuthService.google),
                       icon: Container(
                         width: 24, height: 24,
-                        decoration: const BoxDecoration(color: C.ink, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: C.ink, shape: BoxShape.circle),
                         alignment: Alignment.center,
                         child: const Text('G',
                             style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w900, fontSize: 17)),
@@ -146,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   DarkButton('Mehmon sifatida davom etish', busy ? null : () => _run(AuthService.guest),
                       icon: Icons.person_outline_rounded),
                   const SizedBox(height: 26),
-                  const Text('v$kAppVersion', style: TextStyle(color: C.muted, fontSize: 12)),
+                  Text('v$kAppVersion', style: TextStyle(color: C.muted, fontSize: 12)),
                 ]),
               ),
             ),

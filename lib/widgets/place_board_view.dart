@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/engine.dart';
 import '../game/games.dart';
 import '../game/place_engines.dart';

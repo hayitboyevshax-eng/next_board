@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../services/friends_service.dart';
 import '../services/notifier.dart';
 import '../services/user_service.dart';
@@ -52,7 +53,7 @@ class _FriendChatScreenState extends State<FriendChatScreen> {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.fromLTRB(4, 6, 8, 6),
-            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
             child: Row(children: [
               IconButton(
                 icon: const Icon(Icons.chevron_left_rounded, size: 30),
@@ -79,7 +80,7 @@ class _FriendChatScreenState extends State<FriendChatScreen> {
               builder: (c, s) {
                 final docs = (s.data?.docs ?? []).reversed.toList();
                 if (docs.isEmpty) {
-                  return const Center(
+                  return Center(
                       child: Text('Hozircha xabarlar yo\u2018q.\nBirinchi bo\u2018lib yozing!',
                           textAlign: TextAlign.center, style: TextStyle(color: C.muted)));
                 }
@@ -106,7 +107,7 @@ class _FriendChatScreenState extends State<FriendChatScreen> {
                           ),
                         ),
                         child: Text('${d['text'] ?? ''}',
-                            style: TextStyle(color: mine ? Colors.black : C.ink)),
+                            style: TextStyle(color: mine ? C.onInk : C.ink)),
                       ),
                     );
                   },
@@ -123,7 +124,7 @@ class _FriendChatScreenState extends State<FriendChatScreen> {
                   onSubmitted: (_) => _send(),
                   textInputAction: TextInputAction.send,
                   decoration: InputDecoration(
-                    hintText: 'Xabar yozing...',
+                    hintText: tr('Xabar yozing...'),
                     filled: true,
                     fillColor: C.card2,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -134,7 +135,7 @@ class _FriendChatScreenState extends State<FriendChatScreen> {
               const SizedBox(width: 6),
               IconButton.filled(
                 onPressed: _send,
-                style: IconButton.styleFrom(backgroundColor: C.ink, foregroundColor: Colors.black),
+                style: IconButton.styleFrom(backgroundColor: C.ink, foregroundColor: C.onInk),
                 icon: const Icon(Icons.send_rounded),
               ),
             ]),

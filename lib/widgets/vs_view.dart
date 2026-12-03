@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -90,7 +91,7 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = p.white ? Colors.white : C.gold;
+    final accent = p.white ? C.ink : C.gold;
     final details = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: bottomSide ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -100,13 +101,13 @@ class _Panel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         if (p.username.isNotEmpty)
-          Text('@${p.username}', style: const TextStyle(color: C.muted, fontSize: 13)),
+          Text('@${p.username}', style: TextStyle(color: C.muted, fontSize: 13)),
         const SizedBox(height: 8),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.emoji_events_rounded, size: 18, color: C.gold),
+          Icon(Icons.emoji_events_rounded, size: 18, color: C.gold),
           const SizedBox(width: 4),
           Text(p.rating == null ? '\u2014' : '${p.rating}',
-              style: const TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: C.gold, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 6),
         Row(mainAxisSize: MainAxisSize.min, children: [
@@ -116,12 +117,12 @@ class _Panel extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: p.white ? Colors.white : const Color(0xFF0B0B0C),
-              border: Border.all(color: p.white ? Colors.black54 : Colors.white70, width: 1.2),
+              border: Border.all(color: p.white ? Colors.black54 : C.soft, width: 1.2),
             ),
           ),
           const SizedBox(width: 6),
           Text(p.white ? 'Oq donalar' : 'Qora donalar',
-              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              style: TextStyle(color: C.soft, fontSize: 12)),
         ]),
       ],
     );
@@ -142,7 +143,7 @@ class _Panel extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: accent.withOpacity(.35)),
         gradient: LinearGradient(
-          colors: [accent.withOpacity(.14), const Color(0xFF121214)],
+          colors: [accent.withOpacity(.14), C.deep],
           begin: bottomSide ? Alignment.centerRight : Alignment.centerLeft,
           end: bottomSide ? Alignment.centerLeft : Alignment.centerRight,
         ),

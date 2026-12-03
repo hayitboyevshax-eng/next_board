@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 
 /// Ilovadagi barcha o'yinlar haqida ma'lumot.
 /// "birinchi" — birinchi yuruvchi tomon (ichki kodda `white`), "ikkinchi" — `black`.

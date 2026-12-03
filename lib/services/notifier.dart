@@ -1,7 +1,8 @@
 import '../game/games.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../screens/friend_chat_screen.dart';
 import '../screens/vs_invite_screen.dart';
@@ -172,6 +173,8 @@ class Notifier with WidgetsBindingObserver {
 
   // ---------- ko'rsatish ----------
   void _alert(String id, String title, String body, String payload) {
+    title = tr(title);
+    if (!payload.startsWith('m:')) body = tr(body); // chat xabari — foydalanuvchi matni, o'girilmaydi
     if (_foreground) {
       final ctx = navKey.currentContext;
       if (ctx == null) return;

@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import '../game/games.dart';
 import 'dart:async';
 import 'dart:ui' show DartPluginRegistrant;
@@ -84,7 +85,7 @@ class BgService {
       }
       await FlutterForegroundTask.startService(
         notificationTitle: 'Next Board',
-        notificationText: 'Do\u2018st chaqiriqlari va xabarlar kutilmoqda',
+        notificationText: tr('Do\u2018st chaqiriqlari va xabarlar kutilmoqda'),
         notificationIcon: NotificationIcon(metaDataName: 'uz.nextchess.org.NOTIFICATION_ICON'),
         callback: bgStartCallback,
       );
@@ -132,6 +133,7 @@ class BgHandler extends TaskHandler {
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
     _startedAt = DateTime.now().millisecondsSinceEpoch;
+    await LangCtl.load();
     try {
       await Firebase.initializeApp();
     } catch (_) {}
@@ -235,6 +237,8 @@ class BgHandler extends TaskHandler {
   }
 
   Future<void> _notify(String id, String title, String body, String payload, {int? timeout}) async {
+    title = tr(title);
+    if (!payload.startsWith('m:')) body = tr(body);
     try {
       await _plugin.show(
         _nid(id),

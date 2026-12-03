@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../services/user_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -28,7 +29,7 @@ class ResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final win = kind == 'win';
-    final col = win ? C.gold : (kind == 'draw' ? Colors.white70 : C.red);
+    final col = win ? C.gold : (kind == 'draw' ? C.soft : C.red);
     final r = reward;
     return Scaffold(
       body: Container(
@@ -58,15 +59,15 @@ class ResultScreen extends StatelessWidget {
               Text(title, textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, color: col)),
               const SizedBox(height: 4),
-              Text(sub, style: const TextStyle(color: C.muted)),
+              Text(sub, style: TextStyle(color: C.muted)),
               const SizedBox(height: 22),
               if (r != null && (r.coins > 0 || r.stars > 0))
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.monetization_on_rounded, color: C.gold, size: 30),
+                  Icon(Icons.monetization_on_rounded, color: C.gold, size: 30),
                   const SizedBox(width: 6),
                   Text('+${r.coins}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                   const SizedBox(width: 28),
-                  const Icon(Icons.star_rounded, color: C.gold, size: 32),
+                  Icon(Icons.star_rounded, color: C.gold, size: 32),
                   const SizedBox(width: 6),
                   Text('+${r.stars}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                 ]),
@@ -81,7 +82,7 @@ class ResultScreen extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Reyting ${r.delta >= 0 ? '+' : ''}${r.delta}',
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                        Text('Siz hozir: ${r.newRating}', style: const TextStyle(color: C.muted)),
+                        Text('Siz hozir: ${r.newRating}', style: TextStyle(color: C.muted)),
                       ]),
                     ),
                     Icon(r.delta >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,

@@ -1,7 +1,7 @@
 name: next_board
 description: Next Board - Shaxmat va Shashka
 publish_to: 'none'
-version: 1.9.0+190
+version: 1.10.0+200
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -17,6 +17,7 @@ dependencies:
   flutter_foreground_task: ^8.10.0
   shared_preferences: ^2.3.0
   audioplayers: ^6.1.0
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_lints: ^4.0.0

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'game_screen.dart';
@@ -44,7 +45,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
                 const Text('Kompyuterga qarshi',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Qiyinchilik darajasini tanlang', style: TextStyle(color: C.muted)),
+                Text('Qiyinchilik darajasini tanlang', style: TextStyle(color: C.muted)),
                 const SizedBox(height: 16),
                 Row(children: [
                   for (int i = 0; i < 3; i++) ...[
@@ -64,7 +65,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
                           child: Text(names[i],
                               style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: level == i ? Colors.black : C.ink)),
+                                  color: level == i ? C.onInk : C.ink)),
                         ),
                       ),
                     ),
@@ -79,7 +80,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
             AppCard(
               onTap: () => _start('local'),
               padding: const EdgeInsets.all(20),
-              child: Column(children: const [
+              child: Column(children: [
                 Icon(Icons.groups_rounded, size: 64),
                 SizedBox(height: 10),
                 Text('Ikki kishi', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),

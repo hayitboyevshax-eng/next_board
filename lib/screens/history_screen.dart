@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../theme.dart';
@@ -20,10 +21,10 @@ class HistoryScreen extends StatelessWidget {
                   .collection('users').doc(uid).collection('history')
                   .orderBy('created', descending: true).limit(40).snapshots(),
               builder: (c, s) {
-                if (!s.hasData) return const Center(child: CircularProgressIndicator(color: C.ink));
+                if (!s.hasData) return Center(child: CircularProgressIndicator(color: C.ink));
                 final docs = s.data!.docs;
                 if (docs.isEmpty) {
-                  return const Center(child: Text('Hali o\u2018yinlar yo\u2018q', style: TextStyle(color: C.muted)));
+                  return Center(child: Text('Hali o\u2018yinlar yo\u2018q', style: TextStyle(color: C.muted)));
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -32,7 +33,7 @@ class HistoryScreen extends StatelessWidget {
                   itemBuilder: (c, i) {
                     final d = docs[i].data();
                     final r = d['result'];
-                    final col = r == 'win' ? C.green : (r == 'loss' ? C.red : Colors.white70);
+                    final col = r == 'win' ? C.green : (r == 'loss' ? C.red : C.soft);
                     final txt = r == 'win' ? 'G\u2018alaba' : (r == 'loss' ? 'Mag\u2018lubiyat' : 'Durang');
                     final dt = DateTime.fromMillisecondsSinceEpoch(d['created'] ?? 0);
                     final delta = (d['delta'] ?? 0) as int;
@@ -47,7 +48,7 @@ class HistoryScreen extends StatelessWidget {
                             Text('$txt  \u2022  ${gameName('${d['game']}')}',
                                 style: const TextStyle(fontWeight: FontWeight.w700)),
                             Text('${d['opp'] ?? ''}  \u2022  ${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}.${dt.year}',
-                                style: const TextStyle(color: C.muted, fontSize: 12)),
+                                style: TextStyle(color: C.muted, fontSize: 12)),
                           ]),
                         ),
                         if (delta != 0)

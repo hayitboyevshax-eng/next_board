@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
 import '../services/friends_service.dart';
@@ -98,9 +99,9 @@ class _ChallengeWaitScreenState extends State<ChallengeWaitScreen> {
     );
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
-            colors: [Color(0xFF26262B), C.bg],
+            colors: [C.top, C.bg],
             center: Alignment(0, 0),
             radius: 1.2,
           ),
@@ -108,18 +109,18 @@ class _ChallengeWaitScreenState extends State<ChallengeWaitScreen> {
         child: SafeArea(
           child: Column(children: [
             const SizedBox(height: 14),
-            const Text('CHAQIRIQ YUBORILDI',
+            Text('CHAQIRIQ YUBORILDI',
                 style: TextStyle(color: C.gold, fontWeight: FontWeight.w800, letterSpacing: 2, fontSize: 13)),
             const SizedBox(height: 4),
             Text('${gameName(widget.game)}  \u2022  5 daqiqa',
-                style: const TextStyle(color: C.muted, fontSize: 13)),
+                style: TextStyle(color: C.muted, fontSize: 13)),
             const SizedBox(height: 8),
             Expanded(child: VsView(top: mine, bottom: opp)),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 6, 24, 6),
               child: Column(children: [
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const SizedBox(
+                  SizedBox(
                       width: 16, height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: C.ink)),
                   const SizedBox(width: 10),
@@ -127,7 +128,7 @@ class _ChallengeWaitScreenState extends State<ChallengeWaitScreen> {
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 ]),
                 const SizedBox(height: 4),
-                Text('$left soniya', style: const TextStyle(color: C.muted, fontSize: 12)),
+                Text('$left soniya', style: TextStyle(color: C.muted, fontSize: 12)),
               ]),
             ),
             Padding(

@@ -341,13 +341,14 @@ class _ClanScreenState extends State<ClanScreen> {
       builder: (context, s) {
         final cur = '${s.data?['clanTag'] ?? ''}'.trim();
         return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: 8),
           child: AppCard(
             onTap: () => _editTag(cur),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            radius: 14,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(children: [
-              Icon(Icons.sell_rounded, color: C.gold, size: 22),
-              const SizedBox(width: 12),
+              Icon(Icons.sell_rounded, color: C.gold, size: 20),
+              const SizedBox(width: 10),
               Expanded(
                 child: cur.isEmpty
                     ? Text('TAG qo‘yish (1–12 belgi)', style: TextStyle(color: C.muted, fontSize: 15))
@@ -356,7 +357,7 @@ class _ClanScreenState extends State<ClanScreen> {
                         Flexible(child: ClanChip(cur, null, maxNameWidth: 140, showFlag: false)),
                       ]),
               ),
-              Icon(Icons.edit_rounded, color: C.muted, size: 18),
+              Icon(Icons.edit_rounded, color: C.muted, size: 16),
             ]),
           ),
         );
@@ -515,15 +516,30 @@ class _ClanScreenState extends State<ClanScreen> {
         if (isMember) {
           return Column(children: [
             _myTag(),
-            DarkButton(
-              'Clandan chiqish',
-              () async {
-                if (await _confirm('Clandan chiqish', 'Clandan chiqasizmi?', 'Chiqish')) {
-                  _run(() => ClanService.leave(id), ok: 'Clandan chiqdingiz');
-                }
-              },
-              icon: Icons.logout_rounded,
-            ),
+            Row(children: [
+              Expanded(
+                child: DarkButton(
+                  'Qidirish',
+                  () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => const ClansScreen())),
+                  icon: Icons.search_rounded,
+                  height: 42,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DarkButton(
+                  'Chiqish',
+                  () async {
+                    if (await _confirm('Clandan chiqish', 'Clandan chiqasizmi?', 'Chiqish')) {
+                      _run(() => ClanService.leave(id), ok: 'Clandan chiqdingiz');
+                    }
+                  },
+                  icon: Icons.logout_rounded,
+                  height: 42,
+                ),
+              ),
+            ]),
             if (isOwner)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -610,17 +626,17 @@ class _ClanScreenState extends State<ClanScreen> {
                       )
                     : null,
               ),
-              const SizedBox(height: 6),
-              Center(child: ClanPhoto(emblem: _emblem(d), size: 104, flag: flag)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 2),
+              Center(child: ClanPhoto(emblem: _emblem(d), size: 84, flag: flag)),
+              const SizedBox(height: 8),
               Center(
                 child: w.Text(name,
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Center(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   w.Text(flagOf(flag), style: const TextStyle(fontSize: 16)),
@@ -628,8 +644,9 @@ class _ClanScreenState extends State<ClanScreen> {
                   Text(countryName(flag), style: TextStyle(color: C.muted, fontSize: 14)),
                 ]),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Clan haqida',
                       style: TextStyle(
@@ -640,9 +657,9 @@ class _ClanScreenState extends State<ClanScreen> {
                       : w.Text(about, style: const TextStyle(fontSize: 14.5, height: 1.35)),
                 ]),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               _actions(isMember, isOwner, full, members.length),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               _members(members, owner, isOwner),
             ]);
           },

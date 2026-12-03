@@ -275,16 +275,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Flexible(
-                          child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                        ),
-                        if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
-                          const SizedBox(width: 6),
-                          ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 60),
-                        ],
-                      ]),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                       Row(children: [
                         Icon(Icons.emoji_events_rounded, size: 13, color: C.gold),
                         const SizedBox(width: 3),
@@ -297,6 +289,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
                               style: TextStyle(color: C.muted, fontSize: 12)),
                         ),
                       ]),
+                      if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 130),
+                      ],
                     ]),
                   ),
                   IconButton(

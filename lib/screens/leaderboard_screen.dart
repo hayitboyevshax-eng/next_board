@@ -149,7 +149,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () => openPlayer(context, d['uid'] as String?),
                         child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           color: me ? C.card2 : C.card,
                           borderRadius: BorderRadius.circular(16),
@@ -162,23 +162,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Row(children: [
-                                Flexible(
-                                  child: Text(d['name'] ?? '',
-                                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 15,
-                                          color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink)),
-                                ),
-                                if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
-                                  const SizedBox(width: 6),
-                                  ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 70),
-                                ],
-                              ]),
+                              Text(d['name'] ?? '',
+                                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                      color: ShopService.of('name', d['nameColor'])?.c1 ?? C.ink)),
                               Text('@${d['username'] ?? ''} \u00B7 ID #${d['pid'] ?? ''}',
                                   maxLines: 1, overflow: TextOverflow.ellipsis,
                                   style: TextStyle(color: C.muted, fontSize: 11.5)),
+                              if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 130),
+                              ],
                             ]),
                           ),
                           RankBadge(RankService.of(RankService.starsOf(d)), size: 36, animated: false),

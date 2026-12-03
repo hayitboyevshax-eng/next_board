@@ -20,6 +20,8 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int idx = 0;
   StreamSubscription? _userSub;
+  Timer? _seasonTimer;
+  int _seasonSeen = UserService.season;
   void go(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => idx = i);
@@ -32,12 +34,56 @@ class _ShellState extends State<Shell> {
     final u = AuthService.user;
     if (u != null) {
       _userSub = UserService.watch(u.uid).listen(ShopService.sync, onError: (_) {});
+      _checkSeason();
+      _seasonTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (UserService.season != _seasonSeen) {
+          _seasonSeen = UserService.season;
+          _checkSeason();
+        }
+      });
     }
+  }
+
+  /// Yangi mavsum boshlangan bo'lsa maydonlarni 1200 ga qaytaradi va mukofotni beradi
+  Future<void> _checkSeason() async {
+    final u = AuthService.user;
+    if (u == null) return;
+    try {
+      final r = await UserService.ensureSeason(u.uid);
+      if (r != null && mounted) _showSeason(r);
+    } catch (_) {}
+  }
+
+  void _showSeason(SeasonResult r) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: C.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text('${r.season + 1}-mavsum yakunlandi'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Siz ${r.rank}-o\u2018rinni egalladingiz (reyting ${r.rating}).'),
+          if (r.coins > 0) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              const Icon(Icons.monetization_on_rounded, color: C.gold),
+              const SizedBox(width: 6),
+              Text('Mukofot: +${r.coins} tanga', style: const TextStyle(fontWeight: FontWeight.w800)),
+            ]),
+          ],
+          const SizedBox(height: 12),
+          const Text('Yangi mavsum boshlandi \u2014 reyting 1200 ga qaytdi.',
+              style: TextStyle(color: C.muted, fontSize: 13)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Zo\u2018r!'))],
+      ),
+    );
   }
 
   @override
   void dispose() {
     _userSub?.cancel();
+    _seasonTimer?.cancel();
     Notifier.instance.stop();
     super.dispose();
   }

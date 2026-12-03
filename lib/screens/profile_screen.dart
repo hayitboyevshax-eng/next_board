@@ -77,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Row(children: [
-                stat(Icons.emoji_events_rounded, C.gold, '${d['rating'] ?? 1200}', 'Reyting'),
+                stat(Icons.emoji_events_rounded, C.gold, '${d[UserService.totalKey()] ?? 1200}', 'Reyting'),
                 stat(Icons.workspace_premium_rounded, C.green, '${d['wins'] ?? 0}', 'G\u2018alaba'),
                 stat(Icons.sports_esports_rounded, const Color(0xFFA78BFA), '${d['losses'] ?? 0}', 'Mag\u2018lubiyat'),
               ]),
@@ -139,7 +139,7 @@ class ProfileScreen extends StatelessWidget {
             row('Mag\u2018lubiyatlar', '${d['losses'] ?? 0}'),
             row('Duranglar', '${d['draws'] ?? 0}'),
             row('G\u2018alaba foizi', '$rate%'),
-            for (final g in kGames) row('${g.name} reytingi', '${d['${g.id}Rating'] ?? 1200}'),
+            for (final g in kGames) row('${g.name} reytingi', '${d[UserService.ratingKey(g.id)] ?? 1200}'),
           ])),
         ),
       ),

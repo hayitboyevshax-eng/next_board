@@ -65,7 +65,13 @@ class _GameScreenState extends State<GameScreen> {
 
   /// Yurish ovozi (yurishdan OLDIN chaqiriladi — urish aniqlanishi uchun)
   bool _isCapture(Move m) => m.caps.isNotEmpty || m.ep || engine.board[m.to] != null;
-  void _sfxFor(Move m) => _isCapture(m) ? Sfx.capture() : Sfx.move();
+  void _sfxFor(Move m) {
+    // Ovoz dona katakka qo'nayotgan paytda eshitilsin (animatsiya sekinlashgani uchun)
+    final dr = ((m.from ~/ 8) - (m.to ~/ 8)).abs(), dc = ((m.from % 8) - (m.to % 8)).abs();
+    final dist = dr > dc ? dr : dc;
+    final delay = ((380 + 70 * dist) * .75).round();
+    _isCapture(m) ? Sfx.capture(delayMs: delay) : Sfx.move(delayMs: delay);
+  }
 
   GameInfo get ginfo => gameInfo(widget.game);
   bool get online => widget.mode == 'online';
@@ -181,7 +187,7 @@ class _GameScreenState extends State<GameScreen> {
       engine.apply(m);
       sel = null; targets = [];
     }
-    if (lastCap != null) { lastCap ? Sfx.capture() : Sfx.move(); }
+    if (lastCap != null) { lastCap ? Sfx.capture(delayMs: 450) : Sfx.move(delayMs: 450); }
     _postMove();
     setState(() {});
     if (engine.outcome != null) {
@@ -325,7 +331,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _aiTurn() async {
     setState(() => thinking = true);
-    await Future.delayed(const Duration(milliseconds: 120));
+    final minWait = Future.delayed(const Duration(milliseconds: 600)); // oldingi yurish animatsiyasi tugasin
     List<int>? mv;
     try {
       mv = await compute(_aiEntry, [engine.clone(), widget.level]);
@@ -333,6 +339,7 @@ class _GameScreenState extends State<GameScreen> {
       final m = engine.clone().aiMove(widget.level);
       mv = m == null ? null : [m.from, m.to];
     }
+    await minWait; // hisoblash va kutish parallel: ortiqcha kechikish yo'q
     if (!mounted) return;
     final pick = mv;
     if (pick != null) {

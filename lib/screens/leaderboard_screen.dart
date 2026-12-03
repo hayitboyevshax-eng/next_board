@@ -16,7 +16,7 @@ class LeaderboardScreen extends StatefulWidget {
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int tab = 0;
-  static final keys = ['rating', for (final g in kGames) '${g.id}Rating'];
+  List<String> get keys => [UserService.totalKey(), for (final g in kGames) UserService.ratingKey(g.id)];
   static final names = ['Umumiy', for (final g in kGames) g.name];
 
   Future<int?> _rank(int myRating) async {
@@ -79,7 +79,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+          child: Row(children: [
+            const Icon(Icons.timer_outlined, size: 16, color: C.gold),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Mavsum tugashiga ${UserService.seasonLeftText()} \u00B7 keyin reyting 1200 ga qaytadi',
+                style: const TextStyle(color: C.muted, fontSize: 12),
+              ),
+            ),
+          ]),
+        ),
         Expanded(
           child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance

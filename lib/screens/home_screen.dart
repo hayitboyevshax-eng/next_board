@@ -206,6 +206,8 @@ class _Hero extends StatelessWidget {
             left: 14, top: 14,
             child: Row(children: [
               _pill('Shaxmat', Icons.extension_outlined),
+              const SizedBox(width: 8),
+              _pill('Shashka', Icons.circle_outlined),
             ]),
           ),
           // donalar

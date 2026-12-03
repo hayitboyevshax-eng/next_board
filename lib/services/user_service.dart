@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../game/games.dart';
 import 'auth_service.dart';
 
 class Reward {
@@ -8,12 +9,96 @@ class Reward {
   const Reward(this.coins, this.stars, this.delta, this.newRating);
 }
 
+/// Mavsum yakunlanganda beriladigan mukofot natijasi
+class SeasonResult {
+  final int season, rank, rating, coins;
+  const SeasonResult(this.season, this.rank, this.rating, this.coins);
+}
+
 class UserService {
   static final _db = FirebaseFirestore.instance;
   static DocumentReference<Map<String, dynamic>> ref(String uid) =>
       _db.collection('users').doc(uid);
 
-  static String ratingKey(String game) => '${game}Rating';
+  // ---- Mavsumlar: har 14 kunda reyting 1200 ga qaytadi ----
+  // Mavsum raqami vaqtdan hisoblanadi (barcha qurilmalarda bir xil), reyting maydonlari
+  // mavsumga bog'langan: chessRating_s0, chessRating_s1 ... Yangi mavsumda maydon yo'q => 1200.
+  static final DateTime seasonEpoch = DateTime.utc(2026, 12, 2, 19); // 2026-12-03 00:00 (Toshkent)
+  static const int seasonDays = 14;
+
+  static int seasonAt(DateTime t) {
+    final ms = t.toUtc().difference(seasonEpoch).inMilliseconds;
+    if (ms < 0) return 0;
+    return ms ~/ const Duration(days: seasonDays).inMilliseconds;
+  }
+
+  static int get season => seasonAt(DateTime.now());
+
+  static Duration get seasonLeft {
+    final end = seasonEpoch.add(Duration(days: seasonDays * (season + 1)));
+    return end.difference(DateTime.now().toUtc());
+  }
+
+  static String seasonLeftText() {
+    final d = seasonLeft;
+    if (d.inHours >= 24) return '${d.inDays} kun ${d.inHours % 24} soat';
+    if (d.inMinutes >= 60) return '${d.inHours} soat ${d.inMinutes % 60} daqiqa';
+    return '${d.inMinutes < 1 ? 1 : d.inMinutes} daqiqa';
+  }
+
+  static String ratingKey(String game, [int? s]) => '${game}Rating_s${s ?? season}';
+  static String totalKey([int? s]) => 'rating_s${s ?? season}';
+
+  static int _prize(int rank) {
+    if (rank == 1) return 300;
+    if (rank == 2) return 200;
+    if (rank == 3) return 150;
+    if (rank <= 10) return 75;
+    if (rank <= 50) return 25;
+    return 0;
+  }
+
+  /// Joriy mavsum maydonlarini 1200 bilan yaratadi. O'tgan mavsum tugagan bo'lsa,
+  /// o'rniga qarab tanga mukofotini beradi va natijani qaytaradi (bir marta).
+  static Future<SeasonResult?> ensureSeason(String uid) async {
+    final r = ref(uid);
+    final s = await r.get();
+    final d = s.data();
+    if (d == null) return null;
+    final cur = season;
+    final upd = <String, dynamic>{};
+    if (d[totalKey()] == null) upd[totalKey()] = 1200;
+    for (final g in kGames) {
+      final k = ratingKey(g.id);
+      if (d[k] == null) upd[k] = 1200;
+    }
+    SeasonResult? res;
+    bool retryLater = false;
+    final last = (d['season'] as num?)?.toInt();
+    if (last != null && last < cur) {
+      final myPrev = (d[totalKey(last)] as num?)?.toInt();
+      final claimed = (d['seasonClaimed'] as num?)?.toInt();
+      if (myPrev != null && myPrev != 1200 && claimed != last) {
+        try {
+          final c = await _db
+              .collection('users')
+              .where(totalKey(last), isGreaterThan: myPrev)
+              .count()
+              .get();
+          final rank = (c.count ?? 0) + 1;
+          final coins = _prize(rank);
+          if (coins > 0) upd['coins'] = FieldValue.increment(coins);
+          upd['seasonClaimed'] = last;
+          res = SeasonResult(last, rank, myPrev, coins);
+        } catch (_) {
+          retryLater = true; // internet yo'q — keyingi safar qayta uriniladi
+        }
+      }
+    }
+    if (last != cur && !retryLater) upd['season'] = cur;
+    if (upd.isNotEmpty) await r.update(upd);
+    return res;
+  }
 
   static Future<void> ensure(User u, {String? name}) async {
     final r = ref(u.uid);
@@ -44,13 +129,9 @@ class UserService {
       'photo': u.photoURL,
       'pid': pid,
       'username': AuthService.usernameOf(u) ?? 'id$pid',
-      'rating': 1200,
-      'chessRating': 1200,
-      'checkersRating': 1200,
-      'giveawayRating': 1200,
-      'reversiRating': 1200,
-      'connect4Rating': 1200,
-      'gomokuRating': 1200,
+      totalKey(): 1200,
+      for (final g in kGames) ratingKey(g.id): 1200,
+      'season': season,
       'wins': 0,
       'losses': 0,
       'draws': 0,
@@ -80,7 +161,7 @@ class UserService {
     final snap = await r.get();
     final d = snap.data() ?? {};
     final key = ratingKey(game);
-    final my = (d[key] ?? 1200) as int;
+    final my = ((d[key] ?? 1200) as num).toInt();
     int delta = 0, coins = 0, stars = 0;
     if (mode == 'online') {
       final score = result == 'win' ? 1.0 : (result == 'draw' ? 0.5 : 0.0);
@@ -104,7 +185,7 @@ class UserService {
     if (result == 'draw') upd['draws'] = FieldValue.increment(1);
     if (delta != 0) {
       upd[key] = my + delta; // yangi o'yinlarda maydon bo'lmasligi mumkin — mutlaq qiymat yoziladi
-      upd['rating'] = FieldValue.increment(delta);
+      upd[totalKey()] = ((d[totalKey()] ?? 1200) as num).toInt() + delta;
     }
     await r.update(upd);
     await r.collection('history').add({

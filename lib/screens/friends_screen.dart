@@ -271,7 +271,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       Row(children: [
                         const Icon(Icons.emoji_events_rounded, size: 13, color: C.gold),
                         const SizedBox(width: 3),
-                        Text('${d['rating'] ?? 1200}', style: const TextStyle(color: C.gold, fontSize: 12)),
+                        Text('${d[UserService.totalKey()] ?? 1200}', style: const TextStyle(color: C.gold, fontSize: 12)),
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text('@${d['username'] ?? ''}',

@@ -26,6 +26,14 @@ android {
         versionCode flutter.versionCode
         versionName flutter.versionName
         multiDexEnabled true
+
+        // Birlashgan APK (v7a+v8a): plaginlardagi x86/x86_64 .so fayllari kirmasin.
+        // --split-per-abi bilan to'qnashmasligi uchun faqat split bo'lmaganda qo'llanadi.
+        if (!project.hasProperty("split-per-abi")) {
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a"
+            }
+        }
     }
 
     // Doimiy kalit: SHA-1 har build'da bir xil bo'lishi uchun (Google Sign-In)

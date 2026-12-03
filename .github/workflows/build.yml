@@ -115,7 +115,7 @@ jobs:
 
           # x86 kutubxonalari kirib qolmaganini tekshirish
           for f in out/*.apk; do
-            if unzip -l "$f" | grep -qE 'lib/(x86|x86_64)/'; then
+            if unzip -l "$f" | grep -E 'lib/(x86|x86_64)/'; then
               echo "::error::$f ichida x86/x86_64 topildi"; exit 1
             fi
           done

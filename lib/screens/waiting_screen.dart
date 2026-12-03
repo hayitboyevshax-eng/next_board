@@ -27,7 +27,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
       if (s.data()?['status'] == 'playing') {
         started = true;
         Navigator.pushReplacement(context, MaterialPageRoute(
-            builder: (_) => GameScreen(game: widget.game, mode: 'online', room: widget.code)));
+            builder: (_) => GameScreen(game: widget.game, mode: 'online', room: widget.code, timeMs: 600000)));
       }
     });
   }

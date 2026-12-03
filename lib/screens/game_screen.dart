@@ -685,11 +685,11 @@ class _GameScreenState extends State<GameScreen> {
                   style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w600)),
               if (user?['clanId'] is String && (user!['clanId'] as String).isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Flexible(child: ClanTag(user!['clanId'], tag: user!['clanTag'], tappable: false, maxNameWidth: 70)),
+                Flexible(child: ClanTag(user!['clanId'], tappable: false, maxNameWidth: 70)),
               ],
             ]),
             if (user != null)
-              Text('@${user['username'] ?? ''} \u00B7 ID #${user['pid'] ?? ''}',
+              Text('@${user['username'] ?? ''} \u00B7 UID: ${user['pid'] ?? ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: C.muted, fontSize: 11)),
@@ -746,10 +746,10 @@ class _GameScreenState extends State<GameScreen> {
                     duration: const Duration(milliseconds: 200),
                     child: must.isNotEmpty
                         ? const Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFFFB020)),
+                            Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFFF3B3B)),
                             SizedBox(width: 4),
                             Text('Olish majburiy!',
-                                style: TextStyle(color: Color(0xFFFFB020), fontSize: 15, fontWeight: FontWeight.w800)),
+                                style: TextStyle(color: Color(0xFFFF3B3B), fontSize: 15, fontWeight: FontWeight.w800)),
                           ])
                         : Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.bolt_rounded, size: 18, color: C.green),

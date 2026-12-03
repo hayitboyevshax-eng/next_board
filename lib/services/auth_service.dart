@@ -20,6 +20,10 @@ class AuthService {
     return null;
   }
 
+  /// Google orqali kirgan akkauntmi (faqat shunday akkauntlar username'ini o'zgartira oladi)
+  static bool get isGoogle =>
+      _auth.currentUser?.providerData.any((p) => p.providerId == 'google.com') ?? false;
+
   static Future<void> signIn(String username, String pass) =>
       _auth.signInWithEmailAndPassword(email: _mail(username), password: pass);
 

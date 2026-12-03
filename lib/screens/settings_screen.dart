@@ -69,7 +69,7 @@ class SettingsScreen extends StatelessWidget {
                   child: ListTile(
                     leading: Avatar(name, photo: s.data?['photo'], size: 42, frame: s.data?['frame']),
                     title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(u.isAnonymous ? 'Mehmon akkaunt' : (AuthService.usernameOf(u) != null ? '@${AuthService.usernameOf(u)}' : (u.email ?? '')),
+                    subtitle: Text(u.isAnonymous ? 'Mehmon akkaunt' : (s.data?['username'] != null ? '@${s.data!['username']}' : (AuthService.usernameOf(u) != null ? '@${AuthService.usernameOf(u)}' : (u.email ?? ''))),
                         style: TextStyle(color: C.muted)),
                     trailing: const Icon(Icons.edit_outlined, size: 20),
                     onTap: () => editName(context, u.uid, name),

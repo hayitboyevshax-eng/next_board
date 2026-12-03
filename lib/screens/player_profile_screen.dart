@@ -121,10 +121,10 @@ class _PlayerProfileScreenState extends State<PlayerProfileScreen> {
                       child: Text('@${d['username']}',
                           style: TextStyle(color: C.gold, fontWeight: FontWeight.w600)),
                     ),
-                  Center(child: Text('ID: #${d['pid'] ?? ''}', style: TextStyle(color: C.muted))),
+                  Center(child: Text('UID: ${d['pid'] ?? ''}', style: TextStyle(color: C.muted))),
                   if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Center(child: ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 160)),
+                    Center(child: ClanTag(d['clanId'], maxNameWidth: 160)),
                   ],
                   const SizedBox(height: 10),
                   Center(child: RankChip(RankService.of(RankService.starsOf(d)), height: 30)),

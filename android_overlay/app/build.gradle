@@ -26,6 +26,8 @@ android {
         versionCode flutter.versionCode
         versionName flutter.versionName
         multiDexEnabled true
+        // Ilova faqat uz/ru/en: kutubxonalarning boshqa tillardagi resurslari olib tashlanadi
+        resConfigs "en", "ru", "uz"
 
         // Birlashgan APK (v7a+v8a): plaginlardagi x86/x86_64 .so fayllari kirmasin.
         // --split-per-abi bilan to'qnashmasligi uchun faqat split bo'lmaganda qo'llanadi.
@@ -52,8 +54,20 @@ android {
         }
         release {
             signingConfig signingConfigs.shared
-            minifyEnabled false
-            shrinkResources false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+
+    // Keraksiz meta-fayllar APK'ga kirmasin
+    packagingOptions {
+        resources {
+            excludes += [
+                "META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.version",
+                "META-INF/proguard/*", "DebugProbesKt.bin"
+            ]
         }
     }
 }

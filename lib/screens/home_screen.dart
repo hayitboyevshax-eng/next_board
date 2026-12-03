@@ -123,7 +123,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return RepaintBoundary(child: GestureDetector(
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
@@ -196,7 +196,7 @@ class _Hero extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 

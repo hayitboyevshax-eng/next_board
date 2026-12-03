@@ -78,6 +78,12 @@ ThemeData buildTheme(bool dark) {
     brightness: dark ? Brightness.dark : Brightness.light,
     scaffoldBackgroundColor: C.bg,
     useMaterial3: true,
+    // InkSparkle (shader) past qurilmalarda qotadi; oddiy ripple ancha yengil
+    splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    }),
     canvasColor: C.bg,
     dividerColor: C.line,
     textTheme: base.textTheme.apply(bodyColor: C.ink, displayColor: C.ink),

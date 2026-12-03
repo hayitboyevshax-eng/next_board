@@ -5,9 +5,7 @@ import '../services/auth_service.dart';
 import '../services/room_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../services/friends_service.dart';
 import 'game_screen.dart';
-import 'player_profile_screen.dart';
 import 'waiting_screen.dart';
 
 class OnlineScreen extends StatefulWidget {
@@ -19,7 +17,6 @@ class OnlineScreen extends StatefulWidget {
 
 class _OnlineScreenState extends State<OnlineScreen> {
   final code = TextEditingController();
-  final who = TextEditingController();
   bool busy = false;
   late final Future<int> count = RoomService.onlineCount();
 
@@ -35,21 +32,12 @@ class _OnlineScreenState extends State<OnlineScreen> {
     }
   }
 
-  Future<void> _lookup() => _guard(() async {
-        if (who.text.trim().isEmpty) throw 'ID yoki username kiriting';
-        final u = await FriendsService.find(who.text);
-        if (u == null) throw 'O\u2018yinchi topilmadi';
-        if (!mounted) return;
-        FocusScope.of(context).unfocus();
-        openPlayer(context, u['uid'] as String?);
-      });
-
   Future<void> _quick() => _guard(() async {
         final (c, joined) = await RoomService.quick(widget.game);
         if (!mounted) return;
         if (joined) {
           Navigator.push(context, MaterialPageRoute(
-              builder: (_) => GameScreen(game: widget.game, mode: 'online', room: c)));
+              builder: (_) => GameScreen(game: widget.game, mode: 'online', room: c, timeMs: 600000)));
         } else {
           Navigator.push(context, MaterialPageRoute(
               builder: (_) => WaitingScreen(code: c, game: widget.game, quick: true)));
@@ -68,7 +56,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
         final g = await RoomService.join(code.text);
         if (!mounted) return;
         Navigator.push(context, MaterialPageRoute(
-            builder: (_) => GameScreen(game: g, mode: 'online', room: code.text.trim().toUpperCase())));
+            builder: (_) => GameScreen(game: g, mode: 'online', room: code.text.trim().toUpperCase(), timeMs: 600000)));
       });
 
   Widget _chip(IconData ic, Color col, String t) => Container(
@@ -103,74 +91,16 @@ class _OnlineScreenState extends State<OnlineScreen> {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Tezkor o\u2018yin',
+                Text('Tasodifiy raqib bilan',
                     style: TextStyle(color: C.bg, fontSize: 22, fontWeight: FontWeight.w800)),
                 SizedBox(height: 3),
-                Text('Reytingli \u00B7 raqib avtomatik topiladi',
+                Text('Raqib avtomatik topiladi \u00B7 reytingli',
                     style: TextStyle(color: C.onInk.withOpacity(.6), fontSize: 13, fontWeight: FontWeight.w500)),
               ]),
             ),
             Icon(Icons.arrow_forward_rounded, color: C.bg, size: 26),
           ]),
         ),
-      );
-
-  Widget _lookupCard() => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: C.card,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: C.line),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('O\u2018yinchini qidirish', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 3),
-          Text('ID yoki username bo\u2018yicha profil va statistikani ko\u2018ring',
-              style: TextStyle(color: C.muted, fontSize: 13)),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              child: Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: C.bg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: C.line),
-                ),
-                child: Row(children: [
-                  Icon(Icons.search_rounded, color: C.muted, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: who,
-                      autocorrect: false,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                      decoration: InputDecoration(
-                        hintText: tr('13381 yoki @id13381'),
-                        hintStyle: TextStyle(color: C.muted, fontWeight: FontWeight.w400),
-                        border: InputBorder.none,
-                        isDense: true,
-                      ),
-                      onSubmitted: (_) => _lookup(),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-            const SizedBox(width: 10),
-            GestureDetector(
-              onTap: busy ? null : _lookup,
-              child: Container(
-                height: 52,
-                width: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(16)),
-                child: Icon(Icons.arrow_forward_rounded, color: C.bg),
-              ),
-            ),
-          ]),
-        ]),
       );
 
   Widget _friendCard() => Container(
@@ -286,10 +216,14 @@ class _OnlineScreenState extends State<OnlineScreen> {
                 ]),
                 const SizedBox(height: 16),
                 _hero(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
+                  child: Text(
+                      'Tugmani bosing \u2014 tizim sizga boshqa o\u2018yinchini topadi va o\u2018yin darhol boshlanadi. G\u2018alaba uchun reyting yulduzlari (\u2B50) beriladi.',
+                      style: TextStyle(color: C.muted, fontSize: 12.5, height: 1.35)),
+                ),
                 const SizedBox(height: 14),
                 _friendCard(),
-                const SizedBox(height: 14),
-                _lookupCard(),
                 if (guest) ...[
                   const SizedBox(height: 14),
                   Container(

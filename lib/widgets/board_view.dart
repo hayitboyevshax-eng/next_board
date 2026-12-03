@@ -586,7 +586,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   }
 }
 
-/// Majburiy olish: donani aylanib yonib turuvchi to'q sariq halqa.
+/// Majburiy olish: donani aylanib yonib turuvchi qizil halqa.
 class _PulseRing extends StatefulWidget {
   final double size;
   final bool dim;
@@ -615,8 +615,8 @@ class _PulseRingState extends State<_PulseRing> with SingleTickerProviderStateMi
             height: widget.size * (.96 + .06 * t),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFFFB020).withOpacity(a), width: 3),
-              boxShadow: [BoxShadow(color: const Color(0xFFFFB020).withOpacity(a * .6), blurRadius: 8 + 6 * t)],
+              border: Border.all(color: const Color(0xFFFF1F1F).withOpacity(a), width: 3.5),
+              boxShadow: [BoxShadow(color: const Color(0xFFFF1F1F).withOpacity(a * .6), blurRadius: 8 + 6 * t)],
             ),
           );
         },

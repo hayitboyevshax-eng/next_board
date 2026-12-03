@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import '../i18n.dart';
 import '../game/games.dart';
 import '../services/auth_service.dart';
@@ -87,13 +88,24 @@ class ProfileScreen extends StatelessWidget {
               ),
             ]),
             if (d['username'] != null)
-              Center(child: Text('@${d['username']}',
-                  style: TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
-            Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  ID: #${d['pid'] ?? ''}' : 'ID: #${d['pid'] ?? ''}',
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (AuthService.isGoogle) const SizedBox(width: 32), // simmetriya uchun
+                Flexible(child: Text('@${d['username']}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: C.gold, fontWeight: FontWeight.w600))),
+                if (AuthService.isGoogle)
+                  IconButton(
+                    icon: Icon(Icons.edit_outlined, size: 16, color: C.muted),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    onPressed: () => editUsername(context, u.uid, '${d['username']}'),
+                  ),
+              ]),
+            Center(child: Text(u.isAnonymous ? 'Mehmon  \u2022  UID: ${d['pid'] ?? ''}' : 'UID: ${d['pid'] ?? ''}',
                 style: TextStyle(color: C.muted))),
             if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
               const SizedBox(height: 8),
-              Center(child: ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 160)),
+              Center(child: ClanTag(d['clanId'], maxNameWidth: 160)),
             ],
             const SizedBox(height: 16),
             RankCard(RankService.starsOf(d)),
@@ -171,6 +183,62 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Username'ni o'zgartirish (faqat Google orqali kirgan akkauntlar uchun)
+Future<void> editUsername(BuildContext context, String uid, String current) async {
+  final ctrl = TextEditingController(text: current);
+  String? err;
+  bool busy = false;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => AlertDialog(
+        title: const Text('Username o\u2018zgartirish'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(
+            controller: ctrl,
+            maxLength: 20,
+            autofocus: true,
+            autocorrect: false,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9_.]'))],
+            decoration: InputDecoration(prefixText: '@', errorText: err == null ? null : tr(err!)),
+          ),
+          const SizedBox(height: 4),
+          Text('Faqat a\u2013z, 0\u20139, _ va nuqta. 3\u201320 ta belgi.',
+              style: TextStyle(color: C.muted, fontSize: 12)),
+        ]),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.pop(c), child: const Text('Bekor')),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    set(() {
+                      busy = true;
+                      err = null;
+                    });
+                    String? e;
+                    try {
+                      e = await UserService.changeUsername(uid, ctrl.text);
+                    } catch (x) {
+                      e = AuthService.errorText(x);
+                    }
+                    if (e == null) {
+                      if (c.mounted) Navigator.pop(c);
+                    } else {
+                      set(() {
+                        busy = false;
+                        err = e;
+                      });
+                    }
+                  },
+            child: const Text('Saqlash'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 Future<void> editName(BuildContext context, String uid, String current) async {

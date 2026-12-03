@@ -191,20 +191,36 @@ class _LanScreenState extends State<LanScreen> {
         ]),
       );
 
+  Widget _hint(IconData ic, String t) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: C.card2,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: C.line),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(ic, size: 19, color: C.soft),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t, style: TextStyle(color: C.muted, fontSize: 13, height: 1.3))),
+        ]),
+      );
+
   Widget _hostView() {
     if (hosting) {
       return Column(children: [
         AppCard(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(children: [
-            SizedBox(width: 44, height: 44,
-                child: CircularProgressIndicator(strokeWidth: 3, color: C.ink)),
-            const SizedBox(height: 16),
-            const Text('Raqib kutilmoqda...', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              SizedBox(width: 20, height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.5, color: C.ink)),
+              const SizedBox(width: 12),
+              const Text('Raqib kutilmoqda...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            ]),
             const SizedBox(height: 4),
             Text('$gameLabel  •  siz ${(host!.hostWhite ? ginfo.firstName : ginfo.secondName).toLowerCase()} tomonda  •  ${TimeChips.label(timeMs)}',
                 style: TextStyle(color: C.muted, fontSize: 13)),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             Text('Sizning IP manzilingiz', style: TextStyle(color: C.muted, fontSize: 13)),
             const SizedBox(height: 8),
             if (!ipsReady)
@@ -241,9 +257,8 @@ class _LanScreenState extends State<LanScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Do‘stingiz nima qiladi?', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            _step(1, 'Sizning hotspotingizga Wi-Fi orqali ulanadi'),
-            _step(2, 'Ilovada: O‘ynash → Hotspot → Qo‘shilish'),
-            _step(3, 'Ro‘yxatda sizning xonangiz chiqadi (yoki IP ni qo‘lda kiritadi)'),
+            _step(1, 'Hotspotingizga Wi-Fi orqali ulanadi'),
+            _step(2, 'Hotspot → Qo‘shilish: xonangiz o‘zi chiqadi (yoki IP ni kiritadi)'),
           ]),
         ),
         const SizedBox(height: 14),
@@ -251,16 +266,17 @@ class _LanScreenState extends State<LanScreen> {
       ]);
     }
     return Column(children: [
+      _hint(Icons.wifi_tethering_rounded,
+          'Avval telefoningizda Hotspotni yoqing, keyin xona oching. Internet shart emas.'),
+      const SizedBox(height: 12),
       AppCard(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(children: [
-          const Icon(Icons.wifi_tethering_rounded, size: 64),
-          const SizedBox(height: 10),
-          Text('$gameLabel — xona ochish', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text('Avval telefoningizda Hotspotni yoqing',
-              textAlign: TextAlign.center, style: TextStyle(color: C.muted)),
-          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text('$gameLabel — xona ochish', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          const SizedBox(height: 14),
           const Align(
             alignment: Alignment.centerLeft,
             child: Text('Siz qaysi tomondan o‘ynaysiz?', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -274,7 +290,7 @@ class _LanScreenState extends State<LanScreen> {
                   onTap: () => setState(() => colorChoice = i),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    height: 42,
+                    height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: colorChoice == i ? C.ink : C.card2,
@@ -297,15 +313,11 @@ class _LanScreenState extends State<LanScreen> {
           ),
           const SizedBox(height: 8),
           TimeChips(value: timeMs, onChanged: (v) => setState(() => timeMs = v)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           WhiteButton('Xonani ochish', _startHost,
               loading: busy, icon: const Icon(Icons.play_arrow_rounded)),
         ]),
       ),
-      const SizedBox(height: 14),
-      Text(
-          'Eslatma: ikkala telefon bitta hotspot / Wi-Fi tarmog‘ida bo‘lishi kerak. Internet shart emas.',
-          textAlign: TextAlign.center, style: TextStyle(color: C.muted, fontSize: 12.5)),
     ]);
   }
 
@@ -335,6 +347,9 @@ class _LanScreenState extends State<LanScreen> {
 
   Widget _joinView() {
     return Column(children: [
+      _hint(Icons.wifi_rounded,
+          'Do‘stingiz hotspotiga Wi-Fi orqali ulaning, so‘ng quyidan uning xonasini tanlang.'),
+      const SizedBox(height: 12),
       AppCard(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -358,7 +373,7 @@ class _LanScreenState extends State<LanScreen> {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Center(
                 child: Text(
-                  scanning ? 'Qidirilmoqda...' : 'Xona topilmadi. Hotspotga ulanganingizni tekshiring yoki IP ni qo‘lda kiriting.',
+                  scanning ? 'Qidirilmoqda...' : 'Xona topilmadi. Hotspotga ulanganingizni tekshiring.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: C.muted, fontSize: 13),
                 ),
@@ -368,41 +383,56 @@ class _LanScreenState extends State<LanScreen> {
             for (final p in found) _peerTile(p),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
       AppCard(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('IP orqali ulanish', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text('Xona ochgan do‘stingizdagi IP manzilni kiriting',
-              style: TextStyle(color: C.muted, fontSize: 13)),
+          const Text('Yoki IP orqali ulaning', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: C.card2, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
-            child: Row(children: [
-              Icon(Icons.lan_outlined, color: C.muted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextField(
-                  controller: ip,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                  style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1),
-                  decoration: InputDecoration(
-                    hintText: '192.168.43.1',
-                    hintStyle: TextStyle(color: C.muted, fontWeight: FontWeight.w400),
-                    border: InputBorder.none,
+          Row(children: [
+            Expanded(
+              child: Container(
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: C.card2, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
+                child: Row(children: [
+                  Icon(Icons.lan_outlined, color: C.muted, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: ip,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                      style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1),
+                      decoration: InputDecoration(
+                        hintText: '192.168.43.1',
+                        hintStyle: TextStyle(color: C.muted, fontWeight: FontWeight.w400),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      onSubmitted: _connect,
+                    ),
                   ),
-                  onSubmitted: _connect,
-                ),
+                ]),
               ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          WhiteButton('Ulanish', () => _connect(ip.text), loading: busy,
-              icon: const Icon(Icons.login_rounded)),
+            ),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: busy ? null : () => _connect(ip.text),
+              child: Container(
+                height: 50,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: C.ink, borderRadius: BorderRadius.circular(14)),
+                child: busy
+                    ? SizedBox(width: 20, height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: C.onInk))
+                    : Text('Ulanish',
+                        style: TextStyle(color: C.onInk, fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+            ),
+          ]),
         ]),
       ),
     ]);

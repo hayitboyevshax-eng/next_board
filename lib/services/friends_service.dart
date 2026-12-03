@@ -39,7 +39,7 @@ class FriendsService {
 
   static Stream<int> requestCount() => _reqs(uid).snapshots().map((s) => s.docs.length);
 
-  /// Username (@ bilan yoki @siz) yoki ID bo'yicha qidirish
+  /// Username (@ bilan yoki @siz) yoki UID bo'yicha qidirish
   static Future<Map<String, dynamic>?> find(String q) async {
     q = q.trim().toLowerCase();
     if (q.startsWith('@')) q = q.substring(1);

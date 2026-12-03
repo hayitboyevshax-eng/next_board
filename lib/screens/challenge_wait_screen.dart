@@ -51,7 +51,7 @@ class _ChallengeWaitScreenState extends State<ChallengeWaitScreen> {
       if (s.data()?['status'] == 'playing') {
         started = true;
         Navigator.pushReplacement(context, MaterialPageRoute(
-            builder: (_) => GameScreen(game: widget.game, mode: 'online', room: widget.room)));
+            builder: (_) => GameScreen(game: widget.game, mode: 'online', room: widget.room, timeMs: 600000)));
       }
     }, onError: (_) {});
     timer = Timer.periodic(const Duration(seconds: 1), (_) {

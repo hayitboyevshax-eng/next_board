@@ -13,7 +13,7 @@ class OfflineScreen extends StatefulWidget {
 
 class _OfflineScreenState extends State<OfflineScreen> {
   int level = 1;
-  int time = 300000;
+  int time = 0; // 0 = vaqtsiz (default)
 
   void _start(String mode) => Navigator.push(context, MaterialPageRoute(
       builder: (_) => GameScreen(game: widget.game, mode: mode, level: level, timeMs: time)));

@@ -105,6 +105,43 @@ class UserService {
     return res;
   }
 
+  // ---- UID: faqat raqamdan iborat 6 xonali, takrorlanmas son (100000..999999) ----
+  static bool isPid(dynamic v) => v is int && v >= 100000 && v <= 999999;
+
+  static Future<int> _newPid() async {
+    final rnd = Random();
+    for (var i = 0; i < 12; i++) {
+      final n = 100000 + rnd.nextInt(900000);
+      final s = await _db.collection('users').where('pid', isEqualTo: n).limit(1).get();
+      if (s.docs.isEmpty) return n;
+    }
+    return 100000 + rnd.nextInt(900000);
+  }
+
+  static final _numericRe = RegExp(r'^\d+$');
+  static final _idLikeRe = RegExp(r'^id\d+$');
+
+  /// Username'ni o'zgartiradi. Muvaffaqiyatli bo'lsa null, aks holda xato matnini qaytaradi.
+  static Future<String?> changeUsername(String uid, String raw) async {
+    var un = raw.trim().toLowerCase();
+    if (un.startsWith('@')) un = un.substring(1);
+    if (!AuthService.usernameRe.hasMatch(un)) {
+      return 'Username 3\u201320 ta belgi: a\u2013z, 0\u20139, _ va nuqta';
+    }
+    // faqat raqamli username UID bilan qidiruvda adashtiradi
+    if (_numericRe.hasMatch(un)) return 'Username faqat raqamlardan iborat bo\u2018lmasin';
+    final me = (await ref(uid).get()).data() ?? {};
+    if (me['username'] == un) return null;
+    // "id123456" ko'rinishi tizim uchun band (faqat o'zining UID'siga mos kelsa mumkin)
+    if (_idLikeRe.hasMatch(un) && un != 'id${me['pid']}') {
+      return 'Bu username band, boshqasini tanlang';
+    }
+    final q = await _db.collection('users').where('username', isEqualTo: un).limit(2).get();
+    if (q.docs.any((d) => d.id != uid)) return 'Bu username band, boshqasini tanlang';
+    await ref(uid).update({'username': un});
+    return null;
+  }
+
   static Future<void> ensure(User u, {String? name}) async {
     final r = ref(u.uid);
     final s = await r.get();
@@ -112,16 +149,26 @@ class UserService {
       final data = s.data() ?? {};
       final upd = <String, dynamic>{};
       if (u.photoURL != null && data['photo'] != u.photoURL) upd['photo'] = u.photoURL;
-      if (data['username'] == null) {
-        final pid = data['pid'] ?? (10000 + Random().nextInt(90000));
-        if (data['pid'] == null) upd['pid'] = pid;
+      final oldPid = data['pid'];
+      int pid;
+      if (isPid(oldPid)) {
+        pid = oldPid as int;
+      } else {
+        // eski 5 xonali (yoki yo'q) ID -> yangi 6 xonali UID
+        pid = await _newPid();
+        upd['pid'] = pid;
+      }
+      final un = data['username'];
+      if (un == null) {
         upd['username'] = AuthService.usernameOf(u) ?? 'id$pid';
+      } else if (!isPid(oldPid) && oldPid != null && un == 'id$oldPid' && AuthService.usernameOf(u) == null) {
+        upd['username'] = 'id$pid'; // standart username eski ID'ga bog'langan edi
       }
       if (upd.isNotEmpty) await r.update(upd);
       return;
     }
     final rnd = Random();
-    final pid = 10000 + rnd.nextInt(90000);
+    final pid = await _newPid();
     final nm = (name != null && name.trim().isNotEmpty)
         ? name.trim()
         : (u.displayName?.isNotEmpty == true

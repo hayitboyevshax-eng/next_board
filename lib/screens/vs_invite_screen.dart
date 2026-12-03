@@ -74,7 +74,7 @@ class _VsInviteScreenState extends State<VsInviteScreen> {
       if (!mounted) return;
       done = true;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
-          builder: (_) => GameScreen(game: g, mode: 'online', room: widget.c['room'] as String)));
+          builder: (_) => GameScreen(game: g, mode: 'online', room: widget.c['room'] as String, timeMs: 600000)));
     } catch (e) {
       if (!mounted) return;
       toast(context, e is String ? 'Chaqiriq eskirgan: $e' : 'Xatolik: ${AuthService.errorText(e)}');

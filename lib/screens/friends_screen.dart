@@ -126,7 +126,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ]),
             ),
-            Text('ID: #${d['pid'] ?? ''}', style: TextStyle(color: C.muted, fontSize: 12)),
+            Text('UID: ${d['pid'] ?? ''}', style: TextStyle(color: C.muted, fontSize: 12)),
             const SizedBox(width: 8),
             Icon(Icons.copy_rounded, size: 18, color: C.muted),
           ]),
@@ -147,7 +147,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               onSubmitted: (_) => _search(),
               autocorrect: false,
               decoration: InputDecoration(
-                hintText: tr('Username yoki ID bo\u2018yicha qidirish'),
+                hintText: tr('Username yoki UID bo\u2018yicha qidirish'),
                 hintStyle: TextStyle(color: C.muted),
                 border: InputBorder.none,
               ),
@@ -182,7 +182,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-              Text('@${f['username'] ?? ''} \u00B7 ID #${f['pid'] ?? ''}',
+              Text('@${f['username'] ?? ''} \u00B7 UID: ${f['pid'] ?? ''}',
                   style: TextStyle(color: C.muted, fontSize: 13)),
             ]),
           ),
@@ -291,7 +291,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       ]),
                       if (d['clanId'] is String && (d['clanId'] as String).isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        ClanTag(d['clanId'], tag: d['clanTag'], maxNameWidth: 130),
+                        ClanTag(d['clanId'], maxNameWidth: 130),
                       ],
                     ]),
                   ),

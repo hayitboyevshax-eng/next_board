@@ -22,12 +22,27 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int idx = 0;
+  // Tab faqat birinchi ochilganda quriladi va keyin keshda turadi (setState uni qayta qurmaydi)
+  final List<Widget?> _tabs = List<Widget?>.filled(5, null);
   StreamSubscription? _userSub;
   Timer? _seasonTimer;
   int _seasonSeen = UserService.season;
   void go(int i) {
+    if (i == idx) return;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => idx = i);
+  }
+
+  Widget _tab(int i) {
+    return _tabs[i] ??= RepaintBoundary(
+      child: switch (i) {
+        0 => HomeScreen(onTab: go),
+        1 => LeaderboardScreen(onBack: () => go(0)),
+        2 => const FriendsScreen(),
+        3 => const ShopScreen(),
+        _ => ProfileScreen(),
+      },
+    );
   }
 
   @override
@@ -100,13 +115,10 @@ class _ShellState extends State<Shell> {
       onPopInvoked: (didPop) { if (!didPop) go(0); },
       child: Scaffold(
         body: IndexedStack(index: idx, children: [
-          HomeScreen(onTab: go),
-          LeaderboardScreen(onBack: () => go(0)),
-          const FriendsScreen(),
-          const ShopScreen(),
-          ProfileScreen(),
+          for (int i = 0; i < 5; i++)
+            (i == idx || _tabs[i] != null) ? _tab(i) : const SizedBox.shrink(),
         ]),
-        bottomNavigationBar: _Nav(idx: idx, onTap: go),
+        bottomNavigationBar: RepaintBoundary(child: _Nav(idx: idx, onTap: go)),
       ),
     );
   }

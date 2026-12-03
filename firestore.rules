@@ -5,7 +5,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if request.auth != null;
       // clanTag: 1–12 belgili matn (yoki umuman bo'lmasin)
+      // username: a-z, 0-9, _ va nuqta, 3–20 belgi (yoki umuman bo'lmasin)
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && (!('username' in request.resource.data)
+            || (request.resource.data.username is string
+                && request.resource.data.username.matches('^[a-z0-9_.]{3,20}$')))
         && (!('clanTag' in request.resource.data)
             || (request.resource.data.clanTag is string
                 && request.resource.data.clanTag.size() >= 1

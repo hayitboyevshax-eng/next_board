@@ -143,14 +143,15 @@ class ClanChip extends StatelessWidget {
   }
 }
 
-/// O'yinchi ismi yonida clan belgisi. [clanId] — foydalanuvchi hujjatidagi 'clanId' (null bo'lsa hech narsa chiqmaydi).
+/// O'yinchi ismi yonida clan belgisi: o'yinchi QAYSI CLANDA ekanini (clan nomini) ko'rsatadi.
+/// [clanId] — foydalanuvchi hujjatidagi 'clanId' (null bo'lsa hech narsa chiqmaydi).
+/// Shaxsiy TAG bu yerda ko'rsatilmaydi — u faqat clan sahifasida (a'zolar ro'yxatida) chiqadi.
 class ClanTag extends StatelessWidget {
   final Object? clanId;
-  final Object? tag; // foydalanuvchining shaxsiy TAG'i (users/{uid}.clanTag); bo'lsa clan nomi o'rniga chiqadi
   final bool tappable;
   final double maxNameWidth;
   const ClanTag(this.clanId,
-      {this.tag, this.tappable = true, this.maxNameWidth = 96, super.key});
+      {this.tappable = true, this.maxNameWidth = 96, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -165,8 +166,7 @@ class ClanTag extends StatelessWidget {
         builder: (context, s) {
           final d = s.data;
           if (d == null) return const SizedBox.shrink();
-          final t = (tag is String && (tag as String).trim().isNotEmpty) ? (tag as String).trim() : null;
-          final chip = ClanChip(t ?? '${d['name'] ?? ''}', d['flag'] as String?,
+          final chip = ClanChip('${d['name'] ?? ''}', d['flag'] as String?,
               maxNameWidth: maxNameWidth);
           if (!tappable) return chip;
           return GestureDetector(

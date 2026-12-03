@@ -64,6 +64,23 @@ class RankService {
     return ((stars - r.stars) / (nx.stars - r.stars)).clamp(0.0, 1.0).toDouble();
   }
 
+  /// Oxirgi 5 daraja (11..15) — Free Fire kabi 3 yulduzli: har bir darajada 3 ta yulduz
+  /// to'planadi, 3-yulduzda keyingi darajaga o'tiladi.
+  static const tierFrom = 11;
+  static const tierStars = 3;
+  static bool hasTiers(Rank r) => r.n >= tierFrom;
+
+  /// Daraja ichida nechta yulduz yig'ilgani: 0..3 (3 — faqat oxirgi darajada ko'rinadi,
+  /// boshqa darajalarda 3-yulduz yig'ilishi bilan keyingi darajaga o'tiladi).
+  static int tiers(num stars) {
+    final r = of(stars);
+    if (!hasTiers(r)) return 0;
+    final nx = next(r);
+    final span = nx == null ? 600 : (nx.stars - r.stars);
+    final step = span / tierStars;
+    return ((stars - r.stars) / step).floor().clamp(0, tierStars).toInt();
+  }
+
   /// Hujjatdan yulduzlar soni.
   static int starsOf(Map<String, dynamic>? d) => ((d?['stars'] ?? 0) as num).toInt();
 }

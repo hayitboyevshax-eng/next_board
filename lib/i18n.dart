@@ -303,6 +303,7 @@ const _dict = <String, List<String>>{
   "Boshlang‘ich daraja": ["Начальный ранг", "Starting rank"],
   "{} ⭐ kerak": ["Нужно {1} ⭐", "{1} ⭐ needed"],
   "Siz": ["Вы", "You"],
+  "Keyingi darajaga o‘tish uchun 3 ta ⭐ to‘plang": ["Соберите 3 ⭐ для перехода на следующий ранг", "Collect 3 ⭐ to reach the next rank"],
   "YANGI DARAJA!": ["НОВЫЙ РАНГ!", "NEW RANK!"],
   "Davom etish": ["Продолжить", "Continue"],
   "Darajalar yulduzlar (⭐) soniga qarab beriladi. Onlayn g‘alaba — 8 ⭐, kompyuterga qarshi g‘alaba — 2 ⭐. Yangi darajaga yetganingizda tanga mukofoti olasiz.": ["Ранги выдаются по количеству звёзд (⭐). Победа онлайн — 8 ⭐, победа над компьютером — 2 ⭐. За достижение нового ранга вы получаете монеты.", "Ranks are earned with stars (⭐). An online win gives 8 ⭐, a win against the computer gives 2 ⭐. Reaching a new rank rewards you with coins."],

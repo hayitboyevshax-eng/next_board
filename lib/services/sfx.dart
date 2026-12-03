@@ -52,7 +52,7 @@ class Sfx {
   }
 
   // Ovoz balandligi pasaytirilgan (1.0 = to'liq). delayMs — dona qo'nganda eshitilishi uchun
-  static void move({int delayMs = 0}) => _play('move', .38, delayMs);
+  static void move({int delayMs = 0}) => _play('move', .30, delayMs);
   static void capture({int delayMs = 0}) => _play('capture', .5, delayMs);
   /// O'yin tugash ovozi. Qaytgan Future ovoz oxirigacha yangrab bo'lgach (end.wav ~0.7s) tugaydi —
   /// natija ekrani shundan keyin ochiladi.

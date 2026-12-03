@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show HapticFeedback;
 import '../i18n.dart';
 import '../services/rank_service.dart';
 import '../theme.dart';
@@ -303,17 +304,93 @@ class RankChip extends StatelessWidget {
 }
 
 // =====================================================================
-//  Keyingi darajagacha progress
+//  3 ta yulduz qatori (11..15-darajalar). [lit] — yig'ilgan yulduzlar,
+//  [popIndex] — hozirgina yig'ilgan yulduz (pop animatsiya bilan chiqadi).
+// =====================================================================
+class RankStarsRow extends StatelessWidget {
+  final int lit;
+  final Color color;
+  final double size;
+  final int popIndex;
+  const RankStarsRow(this.lit, this.color, {this.size = 22, this.popIndex = -1, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (int i = 0; i < RankService.tierStars; i++)
+        Padding(
+          padding: EdgeInsets.only(right: i == RankService.tierStars - 1 ? 0 : 4),
+          child: i == popIndex && i < lit
+              ? TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.elasticOut,
+                  builder: (c, v, _) => Transform.scale(
+                      scale: .4 + .6 * v + .35 * (1 - (2 * v - 1).abs()).clamp(0.0, 1.0).toDouble(),
+                      child: Icon(Icons.star_rounded, size: size, color: color, shadows: [
+                        Shadow(color: color.withOpacity(.9), blurRadius: 12),
+                      ])),
+                )
+              : Icon(Icons.star_rounded,
+                  size: size,
+                  color: i < lit ? color : C.card2,
+                  shadows: i < lit ? [Shadow(color: color.withOpacity(.6), blurRadius: 8)] : null),
+        ),
+    ]);
+  }
+}
+
+// =====================================================================
+//  Keyingi darajagacha progress. 11+ darajalarda — 3 yulduzli ko'rinish.
 // =====================================================================
 class RankProgress extends StatelessWidget {
   final int stars;
-  const RankProgress(this.stars, {super.key});
+  final int? prevStars; // oldingi yulduzlar (yangi yig'ilgan yulduzni ko'rsatish uchun)
+  const RankProgress(this.stars, {this.prevStars, super.key});
 
   @override
   Widget build(BuildContext context) {
     final r = RankService.of(stars);
     final nx = RankService.next(r);
     final p = RankService.progress(stars);
+    if (RankService.hasTiers(r)) {
+      final lit = RankService.tiers(stars);
+      int pop = -1;
+      if (prevStars != null && RankService.of(prevStars!).n == r.n) {
+        final before = RankService.tiers(prevStars!);
+        if (lit > before) pop = lit - 1;
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text(nx == null ? 'Eng yuqori daraja!' : 'Keyingi: ${nx.name}',
+                style: TextStyle(color: C.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+          RankStarsRow(lit, r.c1, size: 22, popIndex: pop),
+        ]),
+        const SizedBox(height: 6),
+        Row(children: [
+          for (int i = 0; i < RankService.tierStars; i++) ...[
+            if (i > 0) const SizedBox(width: 4),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  height: 8,
+                  color: C.card2,
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: ((p * RankService.tierStars) - i).clamp(0.0, 1.0).toDouble(),
+                    child: Container(
+                        decoration: BoxDecoration(gradient: LinearGradient(colors: [r.c1, r.c2]))),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ]),
+      ]);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(
@@ -498,6 +575,12 @@ class _RanksScreenState extends State<RanksScreen> {
                         const SizedBox(height: 2),
                         Text(r.stars == 0 ? 'Boshlang‘ich daraja' : '${r.stars} \u2B50 kerak',
                             style: TextStyle(color: C.muted, fontSize: 12)),
+                        if (RankService.hasTiers(r)) ...[
+                          const SizedBox(height: 4),
+                          RankStarsRow(
+                              isCur ? RankService.tiers(widget.stars) : (done ? 3 : 0), r.c1,
+                              size: 18),
+                        ],
                         const SizedBox(height: 4),
                         Text(r.perk,
                             style: TextStyle(
@@ -520,91 +603,333 @@ class _RanksScreenState extends State<RanksScreen> {
 }
 
 // =====================================================================
-//  "Yangi daraja!" — g'alabadan keyin chiqadigan bayram oynasi
+//  "Yangi daraja!" — g'alabadan keyin chiqadigan katta bayram oynasi.
+//  Ketma-ketlik: (oldingi darajaning 3 yulduzi yonadi) → yorug' chaqnash →
+//  emblema zarb bilan paydo bo'ladi (to'lqin halqalari, nurlar, uchqunlar) →
+//  sarlavha, nom, mukofot tanga sanog'i bilan.
 // =====================================================================
 Future<void> showRankUp(BuildContext context, Rank r, int bonus) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: 'rank',
-    barrierColor: Colors.black.withOpacity(.88),
-    transitionDuration: const Duration(milliseconds: 350),
+    barrierColor: Colors.black.withOpacity(.92),
+    transitionDuration: const Duration(milliseconds: 300),
     pageBuilder: (c, _, __) => _RankUpView(r, bonus),
     transitionBuilder: (c, anim, _, child) => FadeTransition(opacity: anim, child: child),
   );
 }
 
-class _RankUpView extends StatelessWidget {
+class _RankUpView extends StatefulWidget {
   final Rank r;
   final int bonus;
   const _RankUpView(this.r, this.bonus);
 
   @override
+  State<_RankUpView> createState() => _RankUpViewState();
+}
+
+class _RankUpViewState extends State<_RankUpView> with TickerProviderStateMixin {
+  // Bosh vaqt chizig'i (bir marta) va doimiy aylanuvchi nurlar uchun ikkinchi controller
+  late final AnimationController _t =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
+  late final AnimationController _loop =
+      AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+
+  late final Rank? _prev = widget.r.n > 1 ? RankService.all[widget.r.n - 2] : null;
+  // Oldingi daraja 3 yulduzli bo'lgan bo'lsa — avval o'sha 3 yulduz yonadi
+  bool get _starPhase => _prev != null && RankService.hasTiers(_prev!);
+  // Boshlanish kechikishi (yulduz bosqichi bo'lmasa, tezroq chiqadi)
+  double get _k => _starPhase ? 0.0 : -0.22;
+
+  Interval _iv(double a, double b, [Curve c = Curves.easeOut]) =>
+      Interval((a + _k).clamp(0.0, 1.0).toDouble(), (b + _k).clamp(0.0, 1.0).toDouble(), curve: c);
+
+  @override
+  void initState() {
+    super.initState();
+    _t.forward();
+    final flashMs = (5200 * (0.30 + _k)).round();
+    Future.delayed(Duration(milliseconds: flashMs), () => HapticFeedback.heavyImpact());
+    Future.delayed(Duration(milliseconds: flashMs + 450), () => HapticFeedback.mediumImpact());
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    _loop.dispose();
+    super.dispose();
+  }
+
+  double _p(Interval iv) => iv.transform(_t.value);
+
+  @override
   Widget build(BuildContext context) {
+    final r = widget.r;
+    final h = MediaQuery.of(context).size.height;
+    final badgeSize = math.min(240.0, h * .33);
+    final tiered = RankService.hasTiers(r);
     return Material(
       color: Colors.transparent,
-      child: Stack(children: [
-        Positioned.fill(child: IgnorePointer(child: _Confetti(r))),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -.25),
-                radius: .9,
-                colors: [r.c1.withOpacity(.30), Colors.transparent],
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_t, _loop]),
+        builder: (context, _) {
+          final flash = 1 - ((_t.value - (0.30 + _k)).abs() / .08).clamp(0.0, 1.0).toDouble();
+          final appear = _p(_iv(.30, .56, Curves.elasticOut));
+          final fade = (double v) => v.clamp(0.0, 1.0).toDouble();
+          return Stack(children: [
+            // orqa fon nuri + aylanuvchi nurlar
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: fade(_p(_iv(.28, .45))),
+                  child: CustomPaint(painter: _RaysPainter(r, _loop.value)),
+                ),
               ),
             ),
-          ),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26),
-            child: Column(children: [
-              const Spacer(),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 1100),
-                curve: Curves.elasticOut,
-                builder: (context, v, child) => Transform.scale(scale: v, child: child),
-                child: RankBadge(r, size: 230),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -.25),
+                    radius: .95,
+                    colors: [r.c1.withOpacity(.34 * fade(_p(_iv(.28, .5)))), Colors.transparent],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              const Text('YANGI DARAJA!',
-                  style: TextStyle(
-                      fontSize: 15,
-                      letterSpacing: 3,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white70)),
-              const SizedBox(height: 6),
-              Text(r.name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: r.c1)),
-              const SizedBox(height: 4),
-              Text('${r.n}-daraja',
-                  style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 14),
-              Text(r.perk,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.35)),
-              if (bonus > 0) ...[
-                const SizedBox(height: 16),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFD24D), size: 30),
-                  const SizedBox(width: 8),
-                  Text('+$bonus',
-                      style: const TextStyle(
-                          fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFFFFD24D))),
+            ),
+            // zarba to'lqinlari + portlash zarralari
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _BurstPainter(r, fade((_t.value - (0.30 + _k)) / .55), const Alignment(0, -.25)),
+                ),
+              ),
+            ),
+            Positioned.fill(child: IgnorePointer(child: Opacity(
+              opacity: fade(_p(_iv(.32, .42))), child: _Confetti(r)))),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 26),
+                child: Column(children: [
+                  const Spacer(flex: 2),
+                  // oldingi darajaning 3 yulduzi (faqat 12..15-darajaga o'tishda)
+                  SizedBox(
+                    height: 44,
+                    child: _starPhase
+                        ? Opacity(
+                            opacity: 1 - fade(_p(_iv(.28, .36))),
+                            child: _OldStars(_prev!, _t.value),
+                          )
+                        : null,
+                  ),
+                  Transform.scale(
+                    scale: appear,
+                    child: Transform.rotate(
+                      angle: (1 - appear.clamp(0.0, 1.0).toDouble()) * -.6,
+                      child: Opacity(
+                        opacity: fade(_p(_iv(.30, .36))),
+                        child: RankBadge(r, size: badgeSize),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _slide(_p(_iv(.46, .60)), -18,
+                      const Text('YANGI DARAJA!',
+                          style: TextStyle(
+                              fontSize: 15,
+                              letterSpacing: 4,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white70))),
+                  const SizedBox(height: 6),
+                  _slide(
+                      _p(_iv(.54, .70, Curves.easeOutBack)),
+                      24,
+                      ShaderMask(
+                        shaderCallback: (rect) => LinearGradient(
+                          colors: [r.c1, Colors.white, r.c1],
+                          stops: [
+                            (_loop.value * 2 - .3).clamp(0.0, 1.0).toDouble(),
+                            (_loop.value * 2).clamp(0.0, 1.0).toDouble(),
+                            (_loop.value * 2 + .3).clamp(0.0, 1.0).toDouble(),
+                          ],
+                        ).createShader(rect),
+                        blendMode: BlendMode.srcIn,
+                        child: Text(r.name,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 44, fontWeight: FontWeight.w900, color: Colors.white)),
+                      )),
+                  const SizedBox(height: 4),
+                  _slide(_p(_iv(.60, .74)), 12,
+                      Text('${r.n}-daraja',
+                          style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.w600))),
+                  if (tiered) ...[
+                    const SizedBox(height: 12),
+                    _slide(_p(_iv(.64, .78)), 12, RankStarsRow(0, r.c1, size: 30)),
+                    const SizedBox(height: 4),
+                    _slide(
+                        _p(_iv(.66, .80)),
+                        0,
+                        Text(
+                            RankService.next(r) == null
+                                ? 'Eng yuqori daraja!'
+                                : 'Keyingi darajaga o‘tish uchun 3 ta ⭐ to‘plang',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                  ],
+                  const SizedBox(height: 14),
+                  _slide(_p(_iv(.68, .82)), 12,
+                      Text(r.perk,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.35))),
+                  if (widget.bonus > 0) ...[
+                    const SizedBox(height: 16),
+                    Builder(builder: (_) {
+                      final v = _p(_iv(.74, .94, Curves.easeOutCubic));
+                      return Transform.scale(
+                        scale: .8 + .2 * v + .15 * (1 - (2 * v - 1).abs()),
+                        child: Opacity(
+                          opacity: fade(v * 3),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.monetization_on_rounded,
+                                color: Color(0xFFFFD24D), size: 32),
+                            const SizedBox(width: 8),
+                            Text('+${(widget.bonus * v).round()}',
+                                style: const TextStyle(
+                                    fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFFD24D))),
+                          ]),
+                        ),
+                      );
+                    }),
+                  ],
+                  const Spacer(flex: 2),
+                  Opacity(
+                    opacity: fade(_p(_iv(.80, .92))),
+                    child: IgnorePointer(
+                      ignoring: _p(_iv(.80, .92)) < .6,
+                      child: WhiteButton('Davom etish', () => Navigator.of(context).pop()),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                 ]),
-              ],
-              const Spacer(),
-              WhiteButton('Davom etish', () => Navigator.of(context).pop()),
-              const SizedBox(height: 20),
-            ]),
-          ),
-        ),
-      ]),
+              ),
+            ),
+            // chaqnash
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(color: Colors.white.withOpacity(.85 * flash)),
+              ),
+            ),
+          ]);
+        },
+      ),
     );
   }
+
+  Widget _slide(double v, double dy, Widget child) => Opacity(
+        opacity: v.clamp(0.0, 1.0).toDouble(),
+        child: Transform.translate(offset: Offset(0, (1 - v) * dy), child: child),
+      );
+}
+
+/// Oldingi darajaning 3 yulduzi ketma-ket yonadi (3/3 → keyingi daraja)
+class _OldStars extends StatelessWidget {
+  final Rank prev;
+  final double t; // 0..1 bosh vaqt chizig'i
+  const _OldStars(this.prev, this.t);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      for (int i = 0; i < 3; i++)
+        Builder(builder: (_) {
+          final v = Interval(.03 + i * .07, .03 + i * .07 + .09, curve: Curves.elasticOut).transform(t);
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Transform.scale(
+              scale: .5 + .7 * v,
+              child: Icon(Icons.star_rounded,
+                  size: 38,
+                  color: Color.lerp(C.card2, prev.c1, v.clamp(0.0, 1.0).toDouble()),
+                  shadows: [Shadow(color: prev.c1.withOpacity(.9 * v.clamp(0.0, 1.0)), blurRadius: 16)]),
+            ),
+          );
+        }),
+    ]);
+  }
+}
+
+/// Orqada aylanuvchi yorug' nurlar
+class _RaysPainter extends CustomPainter {
+  final Rank r;
+  final double t;
+  _RaysPainter(this.r, this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * .375);
+    final rad = size.height * .8;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [r.c1.withOpacity(.38), r.c1.withOpacity(0)],
+      ).createShader(Rect.fromCircle(center: c, radius: rad));
+    const n = 14;
+    for (int i = 0; i < n; i++) {
+      final a0 = t * 2 * math.pi + i * 2 * math.pi / n;
+      final w = math.pi / n * .55;
+      final p = Path()
+        ..moveTo(c.dx, c.dy)
+        ..lineTo(c.dx + rad * math.cos(a0 - w), c.dy + rad * math.sin(a0 - w))
+        ..lineTo(c.dx + rad * math.cos(a0 + w), c.dy + rad * math.sin(a0 + w))
+        ..close();
+      canvas.drawPath(p, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RaysPainter old) => old.t != t;
+}
+
+/// Emblema paydo bo'lganda: kengayuvchi to'lqin halqalari va markazdan otilgan zarralar
+class _BurstPainter extends CustomPainter {
+  final Rank r;
+  final double k; // 0..1
+  final Alignment where;
+  _BurstPainter(this.r, this.k, this.where);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (k <= 0 || k >= 1) return;
+    final c = Offset(size.width / 2, size.height * .375);
+    final maxR = size.width * .9;
+    for (int i = 0; i < 3; i++) {
+      final kk = ((k - i * .12) / .7).clamp(0.0, 1.0).toDouble();
+      if (kk <= 0 || kk >= 1) continue;
+      canvas.drawCircle(
+        c,
+        maxR * Curves.easeOutCubic.transform(kk),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6 * (1 - kk) + 1
+          ..color = Color.lerp(r.c1, Colors.white, .4)!.withOpacity(.75 * (1 - kk)),
+      );
+    }
+    final rnd = math.Random(11);
+    final cols = [r.c1, Colors.white, const Color(0xFFFFD24D), r.c2];
+    for (int i = 0; i < 40; i++) {
+      final ang = rnd.nextDouble() * 2 * math.pi;
+      final sp = size.width * (.35 + rnd.nextDouble() * .6);
+      final d = sp * Curves.easeOutCubic.transform(k);
+      final pos = Offset(c.dx + math.cos(ang) * d, c.dy + math.sin(ang) * d + 90 * k * k);
+      final sz = (3 + rnd.nextDouble() * 5) * (1 - k * .6);
+      canvas.drawCircle(pos, sz,
+          Paint()..color = cols[i % cols.length].withOpacity((1 - k).clamp(0.0, 1.0).toDouble()));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BurstPainter old) => old.k != k;
 }
 
 /// Tushib turuvchi konfetti (yengil: bitta CustomPaint, bitta controller)
@@ -640,7 +965,7 @@ class _ConfettiPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rnd = math.Random(7);
     final cols = [r.c1, r.c2, Colors.white, const Color(0xFFFFD24D)];
-    for (int i = 0; i < 46; i++) {
+    for (int i = 0; i < 70; i++) {
       final x = rnd.nextDouble() * size.width;
       final speed = .6 + rnd.nextDouble() * .9;
       final phase = rnd.nextDouble();

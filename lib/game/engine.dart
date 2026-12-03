@@ -431,7 +431,7 @@ class CheckersEngine extends GameEngine {
         _dfs(start, lr * 8 + lc, promo, white, [...caps, e], out);
       }
     }
-    if (!any && caps.isNotEmpty) out.add(Move(start, sq, caps: caps));
+    if (!any && caps.isNotEmpty) out.add(Move(start, sq, caps: caps, promo: king ? 'K' : null));
   }
 
   @override
@@ -473,8 +473,8 @@ class CheckersEngine extends GameEngine {
     for (final e in m.caps) { board[e] = null; }
     final tr = m.to ~/ 8;
     String np = p;
-    if (p == 'w' && tr == 0) np = 'W';
-    if (p == 'b' && tr == 7) np = 'B';
+    if (p == 'w' && (tr == 0 || m.promo != null)) np = 'W';
+    if (p == 'b' && (tr == 7 || m.promo != null)) np = 'B';
     board[m.to] = np;
     quiet = (m.caps.isNotEmpty || p == p.toLowerCase()) ? 0 : quiet + 1;
     whiteToMove = !white;

@@ -139,6 +139,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     ticker?.cancel();
+    _undoTimeout?.cancel();
     sub?.cancel();
     if (isLan) {
       widget.lan!.onMessage = null;
@@ -234,6 +235,25 @@ class _GameScreenState extends State<GameScreen> {
         _postMove();
         if (engine.outcome != null) _finish(engine.outcome!, 'Yakunlandi');
         break;
+      case 'undo_req':
+        final p = msg['p'];
+        if (p is int) _onUndoRequest(p);
+        break;
+      case 'undo_ok':
+        final p = msg['p'];
+        _undoTimeout?.cancel();
+        if (undoPending && p is int) {
+          _applyUndoTo(p);
+          toast(context, 'Raqib rozi bo\u2018ldi \u2014 yurish qaytarildi');
+        }
+        break;
+      case 'undo_no':
+        _undoTimeout?.cancel();
+        if (undoPending) {
+          setState(() => undoPending = false);
+          toast(context, 'Raqib rad etdi');
+        }
+        break;
       case 'resign':
         _finish(iAmWhite ? 'white' : 'black', 'Raqib taslim bo\u2018ldi');
         break;
@@ -283,10 +303,80 @@ class _GameScreenState extends State<GameScreen> {
   // ---------- o'yin ----------
   bool get canInteract {
     if (ended || thinking || !started) return false;
-    if (isLan) return engine.whiteToMove == iAmWhite;
+    if (isLan) return engine.whiteToMove == iAmWhite && !undoPending;
     if (widget.mode == 'ai') return engine.whiteToMove;
     if (online) return engine.whiteToMove == iAmWhite;
     return true;
+  }
+
+  /// Shashkada olish majburiy bo'lsa — olishi mumkin bo'lgan donalar katakchalari
+  Set<int> get _mustFrom {
+    if (engine is! CheckersEngine || !canInteract) return const {};
+    final ms = engine.legalMoves();
+    if (ms.isEmpty || ms.first.caps.isEmpty) return const {};
+    return {for (final m in ms) m.from};
+  }
+
+  bool get _offline => widget.mode == 'ai' || widget.mode == 'local';
+
+  // ---------- LAN: kelishib yurishni qaytarish ----------
+  bool undoPending = false; // so'rov yuborilgan, javob kutilmoqda
+  Timer? _undoTimeout;
+  bool undoAsked = false; // raqib so'rovi dialogi ochiq
+
+  /// Mening oxirgi yurishimdan OLDINGI holat (plies). Yo'q bo'lsa null.
+  int? get _lanUndoTarget {
+    for (int i = hist.length - 1; i >= 0; i--) {
+      if (hist[i].whiteToMove == iAmWhite) return hist[i].plies;
+    }
+    return null;
+  }
+
+  bool get _canUndo {
+    if (_offline) return !(hist.isEmpty || thinking || ended);
+    if (isLan) return !(ended || undoPending || _lanUndoTarget == null);
+    return false;
+  }
+
+  void _applyUndoTo(int p) {
+    final idx = hist.lastIndexWhere((h) => h.plies == p);
+    if (idx < 0) return;
+    setState(() {
+      engine = hist[idx];
+      hist.removeRange(idx, hist.length);
+      sel = null; targets = [];
+      undoPending = false;
+    });
+  }
+
+  void _lanUndoRequest() {
+    if (!isLan || !_canUndo) return;
+    final p = _lanUndoTarget!;
+    widget.lan!.send({'t': 'undo_req', 'p': p});
+    setState(() => undoPending = true);
+    toast(context, 'Raqibga so\u2018rov yuborildi\u2026');
+    _undoTimeout?.cancel();
+    _undoTimeout = Timer(const Duration(seconds: 20), () {
+      if (!mounted || !undoPending) return;
+      setState(() => undoPending = false);
+      toast(context, 'Raqib javob bermadi');
+    });
+  }
+
+  Future<void> _onUndoRequest(int p) async {
+    if (undoAsked) return;
+    undoAsked = true;
+    final ok = await _confirm(
+        'Yurishni qaytarish', '$oppName yurishni qaytarishni so\u2018rayapti. Rozimisiz?');
+    undoAsked = false;
+    if (!mounted || ended) return;
+    final has = hist.any((h) => h.plies == p);
+    if (ok && has) {
+      widget.lan!.send({'t': 'undo_ok', 'p': p});
+      _applyUndoTo(p);
+    } else {
+      widget.lan!.send({'t': 'undo_no'});
+    }
   }
 
   void _tap(int sq) {
@@ -501,12 +591,6 @@ class _GameScreenState extends State<GameScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (!online && !isLan)
             ListTile(
-              leading: const Icon(Icons.undo_rounded),
-              title: const Text('Yurishni qaytarish'),
-              onTap: () { Navigator.pop(c); _undo(); },
-            ),
-          if (!online && !isLan)
-            ListTile(
               leading: const Icon(Icons.refresh_rounded),
               title: const Text('Yangi o\u2018yin'),
               onTap: () {
@@ -642,6 +726,7 @@ class _GameScreenState extends State<GameScreen> {
     final topRating = noRating ? null : oppRating;
     final botRating = noRating ? null : myRating;
     final waiting = online && room?['status'] == 'waiting';
+    final must = _mustFrom;
     return PopScope(
       canPop: false,
       onPopInvoked: (p) { if (!p) _onBack(); },
@@ -657,14 +742,21 @@ class _GameScreenState extends State<GameScreen> {
                 height: 30,
                 child: Center(
                   child: AnimatedOpacity(
-                    opacity: (widget.mode != 'local' && canInteract) ? 1 : 0,
+                    opacity: ((widget.mode != 'local' || must.isNotEmpty) && canInteract) ? 1 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.bolt_rounded, size: 18, color: C.green),
-                      SizedBox(width: 4),
-                      Text('Yurish sizniki!',
-                          style: TextStyle(color: C.green, fontSize: 15, fontWeight: FontWeight.w800)),
-                    ]),
+                    child: must.isNotEmpty
+                        ? const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.warning_amber_rounded, size: 18, color: Color(0xFFFFB020)),
+                            SizedBox(width: 4),
+                            Text('Olish majburiy!',
+                                style: TextStyle(color: Color(0xFFFFB020), fontSize: 15, fontWeight: FontWeight.w800)),
+                          ])
+                        : Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.bolt_rounded, size: 18, color: C.green),
+                            SizedBox(width: 4),
+                            Text('Yurish sizniki!',
+                                style: TextStyle(color: C.green, fontSize: 15, fontWeight: FontWeight.w800)),
+                          ]),
                   ),
                 ),
               ),
@@ -688,7 +780,8 @@ class _GameScreenState extends State<GameScreen> {
                       else
                         BoardView(
                           engine: engine, game: widget.game, flip: flip,
-                          selected: sel, targets: targets, onTap: _tap),
+                          selected: sel, targets: targets, onTap: _tap, mustFrom: must,
+                          mineWhite: (online || isLan) ? iAmWhite : true),
                       if (waiting)
                         Positioned.fill(child: Container(
                           color: Colors.black54, alignment: Alignment.center,
@@ -704,6 +797,11 @@ class _GameScreenState extends State<GameScreen> {
                   user: online ? meUser : null, uid: online ? uid : null),
               const SizedBox(height: 12),
               Row(children: [
+                if (_offline || isLan) ...[
+                  _action(Icons.undo_rounded, 'Qaytarish', isLan ? _lanUndoRequest : _undo,
+                      color: _canUndo ? null : C.soft.withOpacity(.4)),
+                  const SizedBox(width: 10),
+                ],
                 _action(Icons.chat_bubble_outline_rounded, 'Chat', _chat),
                 const SizedBox(width: 10),
                 _action(Icons.flag_outlined, 'Taslim bo\u2018lish', _resign, color: C.red),

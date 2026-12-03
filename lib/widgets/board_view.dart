@@ -39,6 +39,8 @@ class BoardThemes {
 }
 
 const _hiLast = Color(0x88F6F669);
+const _hiMine = Color(0x995AA0FF); // mening yurishim — ko'k
+const _hiOpp = Color(0x99FF4D4D); // raqib yurishi — qizil
 const _hiSel = Color(0xAAF6F669);
 
 // ---- Yurish animatsiyasi modeli ----
@@ -60,7 +62,8 @@ class _Anim {
   final List<_Slide> slides;
   final List<_Ghost> ghosts;
   final Set<int> hidden; // animatsiya paytida statik qatlamda ko'rsatilmaydigan kataklar
-  const _Anim(this.slides, this.ghosts, this.hidden);
+  final int? crownSq; // damka bo'lgan katak (toj tushish animatsiyasi)
+  const _Anim(this.slides, this.ghosts, this.hidden, {this.crownSq});
 }
 
 class BoardView extends StatefulWidget {
@@ -70,7 +73,11 @@ class BoardView extends StatefulWidget {
   final int? selected;
   final List<Move> targets;
   final ValueChanged<int> onTap;
+  final Set<int> mustFrom; // majburiy olish: yonib turadigan donalar
+  final bool mineWhite; // oq donalar "meniki" (ko'k), qora — raqib (qizil)
   const BoardView({
+    this.mineWhite = true,
+    this.mustFrom = const {},
     required this.engine,
     required this.game,
     required this.flip,
@@ -91,6 +98,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
   Duration _lastTick = Duration.zero;
   double _elapsedMs = 0;
   double _totalMs = 520;
+  double _moveMs = 520; // shundan keyin (damka bo'lsa) toj tushadi
+  static const double _crownMs = 520;
   bool _warm = false; // o'yin boshida shader/glif keshini isitish (birinchi yurish "uchib ketmasligi" uchun)
   Timer? _warmTimer;
   // MUHIM: `late` emas! `late` bo'lsa birinchi marta didUpdateWidget ichida (dvijok allaqachon
@@ -214,8 +223,13 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       dist += _cheb(path[i], path[i + 1]);
     }
     final ms = (200 + 32 * dist).clamp(260, 480).toInt();
-    _anim = _Anim(slides, ghosts, hidden);
-    _totalMs = ms.toDouble();
+    final isMan = piece == piece.toLowerCase();
+    final crowned = !chess &&
+        isMan &&
+        ((piece == 'w' && m.to ~/ 8 == 0) || (piece == 'b' && m.to ~/ 8 == 7) || m.promo != null);
+    _anim = _Anim(slides, ghosts, hidden, crownSq: crowned ? m.to : null);
+    _moveMs = ms.toDouble();
+    _totalMs = ms.toDouble() + (crowned ? _crownMs : 0);
     _elapsedMs = 0;
     _lastTick = Duration.zero;
     _ctl.value = 0;
@@ -283,7 +297,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       ];
     }
     final chess = widget.game == 'chess';
-    final raw = _ctl.value;
+    final raw = (_ctl.value * _totalMs / _moveMs).clamp(0.0, 1.0); // yurish bosqichi
     final eased = Curves.easeOutCubic.transform(raw);
     final out = <Widget>[];
     for (final g in a.ghosts) {
@@ -301,6 +315,48 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
       final o = Offset.lerp(_pos(s.path[i], cell), _pos(s.path[i + 1], cell), f)!;
       out.add(_at(o, cell, _piece(s.piece, cell),
           scale: chess ? 1.0 : 1.0 + .16 * math.sin(math.pi * eased)));
+    }
+    final cs = a.crownSq;
+    if (cs != null && _totalMs > _moveMs) {
+      final k = ((_ctl.value * _totalMs - _moveMs) / _crownMs).clamp(0.0, 1.0);
+      if (k > 0) {
+        final p0 = _pos(cs, cell);
+        final drop = Curves.bounceOut.transform((k / .6).clamp(0.0, 1.0));
+        final d = cell * .8;
+        out.add(Positioned(
+          left: p0.dx,
+          top: p0.dy,
+          width: cell,
+          height: cell,
+          child: Stack(alignment: Alignment.center, children: [
+            // oltin to'lqin (halqa)
+            if (k > .35)
+              Opacity(
+                opacity: (1 - (k - .35) / .65).clamp(0.0, 1.0),
+                child: Container(
+                  width: d * (1.0 + .9 * ((k - .35) / .65)),
+                  height: d * (1.0 + .9 * ((k - .35) / .65)),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFFFC53D), width: 3),
+                    boxShadow: const [BoxShadow(color: Color(0x88FFC53D), blurRadius: 10)],
+                  ),
+                ),
+              ),
+            // tepadan tushayotgan toj
+            Transform.translate(
+              offset: Offset(0, -cell * 1.1 * (1 - drop)),
+              child: Opacity(
+                opacity: (k * 6).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 1.0 + .5 * (1 - drop),
+                  child: SizedBox(width: d * .56, height: d * .46, child: CustomPaint(painter: _CrownPainter())),
+                ),
+              ),
+            ),
+          ]),
+        ));
+      }
     }
     return out;
   }
@@ -362,7 +418,10 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                         final piece = engine.board[sq];
                         Color bg = isDark ? dark : light;
                         final isLast = last != null && (last.from == sq || last.to == sq);
-                        if (isLast) bg = Color.alphaBlend(_hiLast, bg);
+                        if (isLast) {
+                          final moverWhite = !engine.whiteToMove;
+                          bg = Color.alphaBlend(moverWhite == widget.mineWhite ? _hiMine : _hiOpp, bg);
+                        }
                         if (sq == selected) bg = Color.alphaBlend(_hiSel, bg);
                         final tgt = targets.any((m) => m.to == sq);
                         final labelColor = isDark ? light : dark;
@@ -388,6 +447,8 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
                                       ),
                                     ),
                                   ),
+                                if (widget.mustFrom.contains(sq))
+                                  Center(child: _PulseRing(size: cell * .92, dim: sq == selected)),
                                 if (c == 0)
                                   Positioned(
                                     left: cell * .05,
@@ -478,6 +539,7 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
     final king = p == p.toUpperCase();
     final d = cell * .8;
     final sk = _pcol(white);
+    const gold = Color(0xFFFFC53D);
     return Container(
       width: d,
       height: d,
@@ -490,26 +552,124 @@ class _BoardViewState extends State<BoardView> with TickerProviderStateMixin {
               : [Color.lerp(sk, Colors.white, .28)!, Color.lerp(sk, Colors.black, .35)!],
         ),
         border: Border.all(
-            color: white ? Color.lerp(sk, Colors.black, .5)! : Color.lerp(sk, Colors.white, .4)!,
-            width: 2),
-        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 3))],
+            color: king
+                ? gold
+                : (white ? Color.lerp(sk, Colors.black, .5)! : Color.lerp(sk, Colors.white, .4)!),
+            width: king ? 3 : 2),
+        boxShadow: [
+          const BoxShadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 3)),
+          if (king) const BoxShadow(color: Color(0x99FFC53D), blurRadius: 8, spreadRadius: 1),
+        ],
       ),
       alignment: Alignment.center,
       child: Container(
-        width: d * .68,
-        height: d * .68,
+        width: d * .74,
+        height: d * .74,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: white ? const Color(0x33000000) : const Color(0x33FFFFFF), width: 1.5),
+          border: Border.all(
+              color: king
+                  ? const Color(0xCCFFC53D)
+                  : (white ? const Color(0x33000000) : const Color(0x33FFFFFF)),
+              width: 1.5),
         ),
         alignment: Alignment.center,
         child: king
-            ? Icon(Icons.workspace_premium_rounded,
-                size: d * .42, color: white ? const Color(0xFF8A6A00) : const Color(0xFFFFC53D))
+            ? SizedBox(
+                width: d * .56,
+                height: d * .46,
+                child: CustomPaint(painter: _CrownPainter()),
+              )
             : null,
       ),
     );
   }
+}
+
+/// Majburiy olish: donani aylanib yonib turuvchi to'q sariq halqa.
+class _PulseRing extends StatefulWidget {
+  final double size;
+  final bool dim;
+  const _PulseRing({required this.size, this.dim = false});
+  @override
+  State<_PulseRing> createState() => _PulseRingState();
+}
+
+class _PulseRingState extends State<_PulseRing> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true);
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) {
+          final t = Curves.easeInOut.transform(_c.value);
+          final a = widget.dim ? .35 : .55 + .45 * t;
+          return Container(
+            width: widget.size * (.96 + .06 * t),
+            height: widget.size * (.96 + .06 * t),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFFFB020).withOpacity(a), width: 3),
+              boxShadow: [BoxShadow(color: const Color(0xFFFFB020).withOpacity(a * .6), blurRadius: 8 + 6 * t)],
+            ),
+          );
+        },
+      );
+}
+
+/// Damka belgisi: toj (qora kontur + oltin rang + qimmatbaho toshlar) — har qanday dona rangida aniq ko'rinadi.
+class _CrownPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Offset o(double x, double y) => Offset(x * w, y * h);
+
+    final crown = Path()
+      ..moveTo(.04 * w, .88 * h)
+      ..lineTo(.0 * w, .22 * h)
+      ..lineTo(.27 * w, .55 * h)
+      ..lineTo(.5 * w, .0 * h)
+      ..lineTo(.73 * w, .55 * h)
+      ..lineTo(1.0 * w, .22 * h)
+      ..lineTo(.96 * w, .88 * h)
+      ..close();
+    final band = RRect.fromRectAndRadius(
+        Rect.fromLTRB(.04 * w, .80 * h, .96 * w, h), Radius.circular(.06 * w));
+
+    final fill = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFE27A), Color(0xFFF2A900)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .09
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFF3A2A00);
+
+    canvas.drawPath(crown, outline);
+    canvas.drawRRect(band, outline);
+    canvas.drawPath(crown, fill);
+    canvas.drawRRect(band, fill);
+
+    final jewel = Paint()..color = const Color(0xFFD7263D);
+    canvas.drawCircle(o(.5, .62), w * .075, jewel);
+    final tip = Paint()..color = Colors.white;
+    for (final x in [.0, .5, 1.0]) {
+      canvas.drawCircle(o(x, x == .5 ? .0 : .22), w * .06, outline);
+      canvas.drawCircle(o(x, x == .5 ? .0 : .22), w * .045, tip);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter old) => false;
 }
 
 class _PawnPainter extends CustomPainter {

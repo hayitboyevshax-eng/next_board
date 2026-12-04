@@ -7,6 +7,7 @@ import '../game/games.dart';
 import '../services/lan_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'billiard_screen.dart';
 import 'game_screen.dart';
 
 /// Hotspot orqali o'ynash: bitta telefon hotspot yoqadi va xona ochadi,
@@ -44,6 +45,7 @@ class _LanScreenState extends State<LanScreen> {
 
   String get gameLabel => gameName(widget.game);
   GameInfo get ginfo => gameInfo(widget.game);
+  bool get isBilliard => widget.game == 'billiard';
 
   @override
   void dispose() {
@@ -60,7 +62,7 @@ class _LanScreenState extends State<LanScreen> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      final white = colorChoice == 0 ? true : (colorChoice == 1 ? false : Random().nextBool());
+      final white = isBilliard ? true : (colorChoice == 0 ? true : (colorChoice == 1 ? false : Random().nextBool()));
       final h = LanHost(
         game: widget.game,
         name: myName,
@@ -75,14 +77,16 @@ class _LanScreenState extends State<LanScreen> {
           host?.stop(keepPlayer: true);
           HapticFeedback.mediumImpact();
           Navigator.pushReplacement(context, MaterialPageRoute(
-              builder: (_) => GameScreen(
-                    game: widget.game,
-                    mode: 'lan',
-                    lan: conn,
-                    lanWhite: white,
-                    lanOppName: peerName,
-                    timeMs: timeMs,
-                  )));
+              builder: (_) => isBilliard
+                  ? BilliardScreen(mode: 'lan', lan: conn, lanHost: true, oppName: peerName)
+                  : GameScreen(
+                      game: widget.game,
+                      mode: 'lan',
+                      lan: conn,
+                      lanWhite: white,
+                      lanOppName: peerName,
+                      timeMs: timeMs,
+                    )));
         },
       );
       await h.start();
@@ -141,14 +145,16 @@ class _LanScreenState extends State<LanScreen> {
       handedOver = true;
       _scanId++;
       Navigator.pushReplacement(context, MaterialPageRoute(
-          builder: (_) => GameScreen(
-                game: game,
-                mode: 'lan',
-                lan: conn,
-                lanWhite: !hostWhite,
-                lanOppName: hostName,
-                timeMs: hostTime,
-              )));
+          builder: (_) => game == 'billiard'
+              ? BilliardScreen(mode: 'lan', lan: conn, lanHost: false, oppName: hostName)
+              : GameScreen(
+                  game: game,
+                  mode: 'lan',
+                  lan: conn,
+                  lanWhite: !hostWhite,
+                  lanOppName: hostName,
+                  timeMs: hostTime,
+                )));
     } catch (e) {
       if (mounted) toast(context, e is String ? e : 'Xatolik: $e');
     } finally {
@@ -218,7 +224,9 @@ class _LanScreenState extends State<LanScreen> {
               const Text('Raqib kutilmoqda...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: 4),
-            Text('$gameLabel  •  siz ${(host!.hostWhite ? ginfo.firstName : ginfo.secondName).toLowerCase()} tomonda  •  ${TimeChips.label(timeMs)}',
+            Text(isBilliard
+                    ? '$gameLabel  •  9 shar'
+                    : '$gameLabel  •  siz ${(host!.hostWhite ? ginfo.firstName : ginfo.secondName).toLowerCase()} tomonda  •  ${TimeChips.label(timeMs)}',
                 style: TextStyle(color: C.muted, fontSize: 13)),
             const SizedBox(height: 14),
             Text('Sizning IP manzilingiz', style: TextStyle(color: C.muted, fontSize: 13)),
@@ -276,6 +284,7 @@ class _LanScreenState extends State<LanScreen> {
             alignment: Alignment.centerLeft,
             child: Text('$gameLabel — xona ochish', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
+          if (!isBilliard) ...[
           const SizedBox(height: 14),
           const Align(
             alignment: Alignment.centerLeft,
@@ -313,6 +322,7 @@ class _LanScreenState extends State<LanScreen> {
           ),
           const SizedBox(height: 8),
           TimeChips(value: timeMs, onChanged: (v) => setState(() => timeMs = v)),
+          ],
           const SizedBox(height: 16),
           WhiteButton('Xonani ochish', _startHost,
               loading: busy, icon: const Icon(Icons.play_arrow_rounded)),

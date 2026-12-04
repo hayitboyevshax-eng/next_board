@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../services/room_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'game_screen.dart';
+import 'game_route.dart';
 
 class WaitingScreen extends StatefulWidget {
   final String code, game;
@@ -27,7 +27,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
       if (s.data()?['status'] == 'playing') {
         started = true;
         Navigator.pushReplacement(context, MaterialPageRoute(
-            builder: (_) => GameScreen(game: widget.game, mode: 'online', room: widget.code, timeMs: 600000)));
+            builder: (_) => onlineGameScreen(widget.game, widget.code)));
       }
     });
   }

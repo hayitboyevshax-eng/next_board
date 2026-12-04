@@ -19,6 +19,12 @@ const kGames = <GameInfo>[
   GameInfo('checkers', 'Shashka', 'Oddiy, lekin qiziqarli', Icons.circle_outlined),
 ];
 
-GameInfo gameInfo(String id) => kGames.firstWhere((g) => g.id == id, orElse: () => kGames.first);
+/// Billiard kGames ro'yxatida emas (shaxmat/shashka kabi navbatma-navbat yurish yo'q), lekin offline, hotspot va online rejimlarida o'ynaladi.
+const kBilliard = GameInfo('billiard', 'Billiard', 'Yengil versiya · 9 shar', Icons.circle);
+
+/// Tanlash ekranidagi barcha o'yinlar (shaxmat, shashka, billiard)
+final kAllGames = <GameInfo>[...kGames, kBilliard];
+
+GameInfo gameInfo(String id) => kAllGames.firstWhere((g) => g.id == id, orElse: () => kGames.first);
 String gameName(String id) => gameInfo(id).name;
 String gameNameLc(String id) => gameInfo(id).name.toLowerCase();

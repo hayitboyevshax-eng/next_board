@@ -282,6 +282,33 @@ String _cyrWord(String w) {
 // ------------------------------------------------------- lug‘at (ru, en)
 
 const _dict = <String, List<String>>{
+  // --- Billiard ---
+  "Raqib bilan ulanmoqda...": ["Подключение к сопернику...", "Connecting to opponent..."],
+  "Taslim bo‘lasizmi?": ["Сдаться?", "Resign?"],
+  "O‘yin tugaydi va mag‘lub hisoblanasiz.": ["Игра закончится, вам засчитают поражение.", "The game will end and you will lose."],
+  "Raqib bilan aloqa uzildi": ["Связь с соперником потеряна", "Connection to opponent lost"],
+  "9 shar": ["9 шаров", "9-ball"],
+  "Billiard · 9 shar": ["Бильярд · 9 шаров", "Billiards · 9-ball"],
+  "Xato: ": ["Ошибка: ", "Foul: "],
+  "Billiard": ["Бильярд", "Billiards"],
+  "Yengil versiya · 9 shar": ["Лёгкая версия · 9 шаров", "Lite version · 9-ball"],
+  "Billiard hozircha faqat offline rejimida (yengil versiya)": ["Бильярд пока доступен только офлайн (лёгкая версия)", "Billiards is offline-only for now (lite version)"],
+  "Yengil": ["Лёгкая", "Lite"],
+  "Kuch": ["Сила", "Power"],
+  "Zarba": ["Удар", "Shoot"],
+  "Tayyor": ["Готово", "Done"],
+  "Qayta o‘ynash": ["Играть снова", "Play again"],
+  "1-o‘yinchi": ["Игрок 1", "Player 1"],
+  "2-o‘yinchi": ["Игрок 2", "Player 2"],
+  "Eng kichik raqamli sharga birinchi uring. 9-sharni cho‘ntakka tushirgan yutadi.": ["Сначала бейте по шару с наименьшим номером. Кто забьёт шар 9 — побеждает.", "Hit the lowest-numbered ball first. Pot the 9-ball to win."],
+  "Oq sharni sudrab qo‘ying, so‘ng «Tayyor» ni bosing": ["Перетащите биток, затем нажмите «Готово»", "Drag the cue ball, then press “Done”"],
+  "Navbat: {}": ["Ход: {1}", "Turn: {1}"],
+  "Zo‘r! Navbat yana: {}": ["Отлично! Ход снова: {1}", "Nice! Shoots again: {1}"],
+  "Yutdi: {}": ["Победа: {1}", "Winner: {1}"],
+  "Xato: {}. Navbat: {}. Oq sharni qo‘ying": ["Фол: {1}. Ход: {2}. Поставьте биток", "Foul: {1}. Turn: {2}. Place the cue ball"],
+  "Oq shar cho‘ntakka tushdi": ["Биток забит в лузу", "Cue ball potted"],
+  "Hech qaysi shar urilmadi": ["Ни один шар не задет", "No ball was hit"],
+  "Avval {}-sharga urish kerak edi": ["Сначала нужно ударить по шару {1}", "Ball {1} had to be hit first"],
   // ---- Daraja (Rank) tizimi ----
   "Piyoda": ["Пешка", "Pawn"],
   "Shogird": ["Ученик", "Apprentice"],

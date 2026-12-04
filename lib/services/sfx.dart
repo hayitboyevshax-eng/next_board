@@ -1,9 +1,28 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// O'yin ovozlari: yurish, urish (yeyish) va o'yin tugashi.
 class Sfx {
   static bool enabled = true;
+  static bool _foreground = true;
+  static bool _observing = false;
+  static final _Lifecycle _observer = _Lifecycle();
+
+  /// Ilova fonda/yopilgan bo'lsa ovoz chiqmaydi, chalinayotgani ham darhol to'xtatiladi
+  static void _setForeground(bool v) {
+    _foreground = v;
+    if (!v) stopAll();
+  }
+
+  static void stopAll() {
+    for (final p in _pool) {
+      try {
+        p.stop();
+      } catch (_) {}
+    }
+  }
+
   static bool _loaded = false;
   static final List<AudioPlayer> _pool = [];
   static int _next = 0;
@@ -11,6 +30,12 @@ class Sfx {
   static Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
+    if (!_observing) {
+      _observing = true;
+      WidgetsBinding.instance.addObserver(_observer);
+      final st = WidgetsBinding.instance.lifecycleState;
+      _foreground = st == null || st == AppLifecycleState.resumed;
+    }
     try {
       final p = await SharedPreferences.getInstance();
       enabled = p.getBool('sfx') ?? true;
@@ -39,10 +64,10 @@ class Sfx {
   }
 
   static Future<void> _play(String file, double volume, int delayMs) async {
-    if (!enabled) return;
+    if (!enabled || !_foreground) return;
     try {
       if (delayMs > 0) await Future.delayed(Duration(milliseconds: delayMs));
-      if (!enabled) return;
+      if (!enabled || !_foreground) return;
       await _ensurePool();
       if (_pool.isEmpty) return;
       final p = _pool[_next++ % _pool.length];
@@ -57,8 +82,15 @@ class Sfx {
   /// O'yin tugash ovozi. Qaytgan Future ovoz oxirigacha yangrab bo'lgach (end.wav ~0.7s) tugaydi —
   /// natija ekrani shundan keyin ochiladi.
   static Future<void> end() async {
-    if (!enabled) return;
+    if (!enabled || !_foreground) return;
     _play('end', .45, 0);
     await Future.delayed(const Duration(milliseconds: 850));
+  }
+}
+
+class _Lifecycle with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    Sfx._setForeground(state == AppLifecycleState.resumed);
   }
 }

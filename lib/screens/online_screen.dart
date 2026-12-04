@@ -5,7 +5,7 @@ import '../services/auth_service.dart';
 import '../services/room_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'game_screen.dart';
+import 'game_route.dart';
 import 'waiting_screen.dart';
 
 class OnlineScreen extends StatefulWidget {
@@ -36,8 +36,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
         final (c, joined) = await RoomService.quick(widget.game);
         if (!mounted) return;
         if (joined) {
-          Navigator.push(context, MaterialPageRoute(
-              builder: (_) => GameScreen(game: widget.game, mode: 'online', room: c, timeMs: 600000)));
+          Navigator.push(context, MaterialPageRoute(builder: (_) => onlineGameScreen(widget.game, c)));
         } else {
           Navigator.push(context, MaterialPageRoute(
               builder: (_) => WaitingScreen(code: c, game: widget.game, quick: true)));
@@ -56,7 +55,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
         final g = await RoomService.join(code.text);
         if (!mounted) return;
         Navigator.push(context, MaterialPageRoute(
-            builder: (_) => GameScreen(game: g, mode: 'online', room: code.text.trim().toUpperCase(), timeMs: 600000)));
+            builder: (_) => onlineGameScreen(g, code.text.trim().toUpperCase())));
       });
 
   Widget _chip(IconData ic, Color col, String t) => Container(

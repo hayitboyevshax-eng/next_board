@@ -122,6 +122,14 @@ class RoomService {
     });
   }
 
+  /// Billiard uchun: tartib raqamisiz hodisa qo'shadi (ikkala o'yinchi ham yozishi mumkin).
+  /// arrayUnion serverda ketma-ket qo'shadi va internet sust bo'lsa navbatda turadi.
+  static Future<void> pushEvent(String code, String enc) async {
+    try {
+      await _col.doc(code).update({'moves': FieldValue.arrayUnion([enc])});
+    } catch (_) {}
+  }
+
   static Future<void> finish(String code, String winner, String reason) async {
     final ref = _col.doc(code);
     await FirebaseFirestore.instance.runTransaction((tx) async {

@@ -3,6 +3,7 @@ import '../i18n.dart';
 import '../game/games.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'billiard_screen.dart';
 import 'lan_screen.dart';
 import 'offline_screen.dart';
 import 'online_screen.dart';
@@ -29,7 +30,20 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
     ['Internetsiz', 'Chat'],
   ];
 
+  static const _billiardTags = [
+    ['Reytingli', '9 shar'],
+    ['Kompyuter', '2 kishi'],
+    ['Internetsiz', '9 shar'],
+  ];
+
+  void _setMode(int i) => setState(() => mode = i);
+
   void _open() {
+    // Billiard: offline rejimi o'z ekranida (kompyuter / ikki kishi), online va hotspot — umumiy ekranlar orqali
+    if (game == 'billiard' && mode == 1) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const BilliardScreen()));
+      return;
+    }
     Navigator.push(context, MaterialPageRoute(
         builder: (_) => mode == 0
             ? OnlineScreen(game: game)
@@ -61,6 +75,18 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
         ),
       );
     }
+    if (id == 'billiard') {
+      final bd = size * .5;
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Stack(children: [
+          Positioned(left: 0, top: size * .12, child: _dot(const Color(0xFFD7263D), bd)),
+          Positioned(right: 0, top: 0, child: _dot(const Color(0xFFF6C318), bd)),
+          Positioned(left: size * .26, bottom: 0, child: _dot(const Color(0xFFF5F5F0), bd)),
+        ]),
+      );
+    }
     final d = size * .62;
     return SizedBox(
       width: size,
@@ -84,7 +110,7 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => mode = i),
+                onTap: () => _setMode(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOut,
@@ -120,6 +146,8 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
 
   Widget _gameCard(GameInfo g, double h) {
     final on = game == g.id;
+    final compact = h < 125; // 3 ta karta bitta ekranga sig'ishi uchun ixcham ko'rinish
+    final circle = compact ? 32.0 : 46.0;
     return GestureDetector(
       onTap: () => setState(() => game = g.id),
       child: AnimatedContainer(
@@ -136,26 +164,28 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
           ),
         ),
         child: Stack(children: [
-          Positioned(right: 20, top: 18, child: _art(g.id, h * .46)),
+          Positioned(right: compact ? 18 : 20, top: compact ? 12 : 18, child: _art(g.id, h * (compact ? .40 : .46))),
           Positioned(
             left: 20,
-            bottom: 18,
-            right: 80,
+            bottom: compact ? 12 : 18,
+            right: compact ? 64 : 80,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(g.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(g.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: C.muted, fontSize: 13)),
-              const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: [for (final t in _tags[mode]) _tag(t)]),
+              Text(g.name, style: TextStyle(fontSize: compact ? 21 : 26, fontWeight: FontWeight.w800)),
+              if (!compact) ...[
+                const SizedBox(height: 2),
+                Text(g.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: C.muted, fontSize: 13)),
+              ],
+              SizedBox(height: compact ? 6 : 10),
+              Wrap(spacing: 6, runSpacing: 6, children: [for (final t in (g.id == 'billiard' ? _billiardTags[mode] : _tags[mode])) _tag(t)]),
             ]),
           ),
           Positioned(
-            right: 16,
-            bottom: 16,
+            right: compact ? 14 : 16,
+            bottom: compact ? 12 : 16,
             child: Container(
-              width: 46,
-              height: 46,
+              width: circle,
+              height: circle,
               decoration: BoxDecoration(
                 color: on ? C.ink : Colors.transparent,
                 shape: BoxShape.circle,
@@ -198,13 +228,16 @@ class _GameSelectScreenState extends State<GameSelectScreen> {
             const SizedBox(height: 16),
             Expanded(
               child: LayoutBuilder(builder: (context, c) {
-                final h = ((c.maxHeight - 14) / 2).clamp(150.0, 240.0);
+                // shaxmat, shashka va billiard — uchalasi bitta ekranda (aylantirishsiz)
+                const gap = 12.0;
+                final n = kAllGames.length;
+                final h = ((c.maxHeight - gap * (n - 1) - 8) / n).clamp(100.0, 200.0);
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 8),
                   children: [
-                    for (int i = 0; i < kGames.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 14),
-                      _gameCard(kGames[i], h),
+                    for (int i = 0; i < n; i++) ...[
+                      if (i > 0) const SizedBox(height: gap),
+                      _gameCard(kAllGames[i], h),
                     ],
                   ],
                 );

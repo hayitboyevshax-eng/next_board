@@ -1,0 +1,142 @@
+/// Davlatlar ro'yxati (clan bayrog'i uchun). Bayroq emoji ISO kodidan hosil qilinadi.
+class Country {
+  final String code, name;
+  const Country(this.code, this.name);
+
+  String get flag => flagOf(code);
+}
+
+String flagOf(String? code) {
+  if (code == null || code.length != 2) return '\u{1F3F3}';
+  final c = code.toUpperCase().codeUnits;
+  if (c.any((u) => u < 65 || u > 90)) return '\u{1F3F3}';
+  return String.fromCharCodes(c.map((u) => 0x1F1E6 + u - 65));
+}
+
+Country? countryOf(String? code) {
+  if (code == null) return null;
+  for (final c in kCountries) {
+    if (c.code == code) return c;
+  }
+  return null;
+}
+
+String countryName(String? code) => countryOf(code)?.name ?? '';
+
+const kCountries = <Country>[
+  Country('UZ', 'O‘zbekiston'),
+  Country('KZ', 'Qozog‘iston'),
+  Country('KG', 'Qirg‘iziston'),
+  Country('TJ', 'Tojikiston'),
+  Country('TM', 'Turkmaniston'),
+  Country('AF', 'Afg‘oniston'),
+  Country('RU', 'Rossiya'),
+  Country('TR', 'Turkiya'),
+  Country('AZ', 'Ozarbayjon'),
+  Country('GE', 'Gruziya'),
+  Country('AM', 'Armaniston'),
+  Country('UA', 'Ukraina'),
+  Country('BY', 'Belarus'),
+  Country('MD', 'Moldova'),
+  Country('PL', 'Polsha'),
+  Country('DE', 'Germaniya'),
+  Country('FR', 'Fransiya'),
+  Country('GB', 'Buyuk Britaniya'),
+  Country('IE', 'Irlandiya'),
+  Country('ES', 'Ispaniya'),
+  Country('PT', 'Portugaliya'),
+  Country('IT', 'Italiya'),
+  Country('NL', 'Niderlandiya'),
+  Country('BE', 'Belgiya'),
+  Country('CH', 'Shveytsariya'),
+  Country('AT', 'Avstriya'),
+  Country('SE', 'Shvetsiya'),
+  Country('NO', 'Norvegiya'),
+  Country('DK', 'Daniya'),
+  Country('FI', 'Finlandiya'),
+  Country('IS', 'Islandiya'),
+  Country('CZ', 'Chexiya'),
+  Country('SK', 'Slovakiya'),
+  Country('HU', 'Vengriya'),
+  Country('RO', 'Ruminiya'),
+  Country('BG', 'Bolgariya'),
+  Country('GR', 'Gretsiya'),
+  Country('RS', 'Serbiya'),
+  Country('HR', 'Xorvatiya'),
+  Country('SI', 'Sloveniya'),
+  Country('BA', 'Bosniya va Gersegovina'),
+  Country('AL', 'Albaniya'),
+  Country('MK', 'Shimoliy Makedoniya'),
+  Country('ME', 'Chernogoriya'),
+  Country('XK', 'Kosovo'),
+  Country('LT', 'Litva'),
+  Country('LV', 'Latviya'),
+  Country('EE', 'Estoniya'),
+  Country('CY', 'Kipr'),
+  Country('MT', 'Malta'),
+  Country('LU', 'Lyuksemburg'),
+  Country('US', 'AQSH'),
+  Country('CA', 'Kanada'),
+  Country('MX', 'Meksika'),
+  Country('BR', 'Braziliya'),
+  Country('AR', 'Argentina'),
+  Country('CL', 'Chili'),
+  Country('CO', 'Kolumbiya'),
+  Country('PE', 'Peru'),
+  Country('VE', 'Venesuela'),
+  Country('UY', 'Urugvay'),
+  Country('PY', 'Paragvay'),
+  Country('BO', 'Boliviya'),
+  Country('EC', 'Ekvador'),
+  Country('CU', 'Kuba'),
+  Country('DO', 'Dominikan Respublikasi'),
+  Country('CR', 'Kosta-Rika'),
+  Country('PA', 'Panama'),
+  Country('CN', 'Xitoy'),
+  Country('JP', 'Yaponiya'),
+  Country('KR', 'Janubiy Koreya'),
+  Country('KP', 'Shimoliy Koreya'),
+  Country('MN', 'Mo‘g‘uliston'),
+  Country('IN', 'Hindiston'),
+  Country('PK', 'Pokiston'),
+  Country('BD', 'Bangladesh'),
+  Country('LK', 'Shri-Lanka'),
+  Country('NP', 'Nepal'),
+  Country('IR', 'Eron'),
+  Country('IQ', 'Iroq'),
+  Country('SY', 'Suriya'),
+  Country('LB', 'Livan'),
+  Country('JO', 'Iordaniya'),
+  Country('IL', 'Isroil'),
+  Country('PS', 'Falastin'),
+  Country('SA', 'Saudiya Arabistoni'),
+  Country('AE', 'BAA'),
+  Country('QA', 'Qatar'),
+  Country('KW', 'Quvayt'),
+  Country('BH', 'Bahrayn'),
+  Country('OM', 'Ummon'),
+  Country('YE', 'Yaman'),
+  Country('TH', 'Tailand'),
+  Country('VN', 'Vyetnam'),
+  Country('ID', 'Indoneziya'),
+  Country('MY', 'Malayziya'),
+  Country('SG', 'Singapur'),
+  Country('PH', 'Filippin'),
+  Country('MM', 'Myanma'),
+  Country('KH', 'Kambodja'),
+  Country('LA', 'Laos'),
+  Country('EG', 'Misr'),
+  Country('LY', 'Liviya'),
+  Country('TN', 'Tunis'),
+  Country('DZ', 'Jazoir'),
+  Country('MA', 'Marokash'),
+  Country('SD', 'Sudan'),
+  Country('ET', 'Efiopiya'),
+  Country('KE', 'Keniya'),
+  Country('NG', 'Nigeriya'),
+  Country('GH', 'Gana'),
+  Country('SN', 'Senegal'),
+  Country('ZA', 'Janubiy Afrika'),
+  Country('AU', 'Avstraliya'),
+  Country('NZ', 'Yangi Zelandiya'),
+];

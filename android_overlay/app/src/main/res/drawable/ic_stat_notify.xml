@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar (bildirishnoma) ikonkasi: shaxmat oti (ilova ikonkasi bilan bir xil).
+     Faqat oq rang + shaffoflik, Android o'zi bo'yaydi (bildirishnoma rangi: oltin #FFC53D). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:translateX="3" android:translateY="-2">
+        <!-- Ot: tana (ko'z va burun teshigi evenOdd bilan kesilgan) -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M25,84 C25,72 29,64 37,58 C31,60 26,64 20,66 C14,67 11,62 12,57 C14,52 20,44 27,35 C31,30 34,26 34,21 L41,25 L44,13 L51,22 C60,25 69,34 73,46 C77,59 77,73 76,84 Z M30,41 C32.5,37 38,37 39.5,41 C37,44 33,45 30,41 Z" />
+        <!-- Poydevor -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M21,87 H80 Q83,87 83,90 V92 Q83,95 80,95 H21 Q18,95 18,92 V90 Q18,87 21,87 Z" />
+    </group>
+</vector>
